@@ -8,7 +8,7 @@ import { LOGO, LCOL, PROJ_LOGOS, ABOUT_LOGOS } from "./logos";
 const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div id="fade" aria-hidden="true"></div>
 <div id="vig" aria-hidden="true"></div>
-<div class="hud name"><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div>
+<button class="hud name" id="home" aria-label="${L("Gil Shwartz — back to the lobby","גיל שוורץ — חזרה ללובי")}"><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></button>
 <div class="hud xp" id="xp" aria-live="polite"><span>${L("Explored","נחקרו")}</span><b id="xpn">0</b><span>/ 5</span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
 <div class="hud toast" id="toast" role="status"><p><b>${L("You've seen it all.","ראיתם הכול.")}</b> ${L("Let's talk.","בואו נדבר.")}</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="${L("Dismiss","סגירה")}">✕</button></div>
 <nav class="hud jump" id="jump" aria-label="${L("Rooms","חדרים")}"></nav>
@@ -58,6 +58,7 @@ export default function createHallway(root, { projects, skills, aboutP, photoUrl
       (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => { if (mm.map) mm.map.dispose(); mm.dispose(); });
     });
     if(refl)refl.getRenderTarget().dispose();
+    try{pRT.dispose()}catch(_){}
     R.dispose();
     if (R.forceContextLoss) R.forceContextLoss();
     root.innerHTML = "";
@@ -607,7 +608,10 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
     box(.014,DH,.02,x-DW/2+.006,DH/2,LZ-.09,seam);box(.014,DH,.02,x+DW/2-.006,DH/2,LZ-.09,seam);box(DW,.014,.02,x,DH-.006,LZ-.09,seam);box(DW,.01,.02,x,.006,LZ-.09,seam);
     const spill=pool(x,LZ+.6,2.4,1.5,WARM,.2);
     /* behind the door: a lit vestibule, seen as the door opens */
-    box(DW,DH,1.4,x,DH/2,LZ-.85,new THREE.MeshBasicMaterial({color:0xf3e2c8,side:THREE.BackSide}));
+    const vm=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{tMap:{value:null},res:{value:new THREE.Vector2(1,1)},tint:{value:new THREE.Color(r.c).multiplyScalar(.2)},mixv:{value:0}},
+      vertexShader:"void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+      fragmentShader:"uniform sampler2D tMap;uniform vec2 res;uniform vec3 tint;uniform float mixv;void main(){vec3 c=tint;if(mixv>0.0)c=mix(tint,texture2D(tMap,gl_FragCoord.xy/res).rgb,mixv);gl_FragColor=vec4(c,1.0);}"});
+    const vest=box(DW,DH,1.4,x,DH/2,LZ-.85,vm);
     /* label above the door, aligned to its left edge: number in mono, name in the display face */
     const lb=label(2.2,.62,(c,W,H)=>{c.textBaseline="alphabetic";c.textAlign="left";c.font="500 "+Math.round(H*.2)+"px "+FM;c.fillStyle=ACC;c.fillText(String(i+1).padStart(2,"0"),3,H*.3);
       c.font="600 "+Math.round(H*.4)+"px "+FD;c.fillStyle="#ece8e1";c.fillText(r.name,2,H*.84)});
@@ -620,7 +624,7 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
     /* visited mark: a small lit brass dot beside the room number */
     const dot=new THREE.Group();dot.position.set(x-DW/2+.23,DH+.667,LZ+.213);dot.add(new THREE.Mesh(new THREE.CircleGeometry(.03,20),new THREE.MeshBasicMaterial({color:ACC})));
     const dh=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),addM(0xd4a86a,.55));dh.position.z=-.001;dot.add(dh);dot.scale.setScalar(.001);S3.add(dot);
-    ldoors[id]={g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,blade,shaft,dot,dv:0,iv:1,pulse:-9}});
+    ldoors[id]={g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,blade,shaft,dot,dv:0,iv:1,pulse:-9,vest,vm}});
 })();
 
 /* crisper text: every canvas texture except the tiled floor patterns samples a sharper mip level (negative LOD bias) */
@@ -675,7 +679,7 @@ function down(){if(St.room)go(null)}
 const buzz=()=>{try{if(!fineP&&navigator.vibrate)navigator.vibrate(8)}catch(_){}};   /* a light tick on phones (Android) when the door changes */
 function left(){if(!St.room&&!tr&&St.focus>0){St.focus--;St.hover=-1;buzz();ui()}}
 function right(){if(!St.room&&!tr&&St.focus<ORDER.length-1){St.focus++;St.hover=-1;buzz();ui()}}
-rb.onclick=down;$("#bk").onclick=down;$("#lnp").onclick=left;$("#lnx").onclick=right;$("#lne").onclick=up;
+rb.onclick=down;$("#home").onclick=()=>{if(St.room)down()};   /* the name is a home link: back to the lobby */$("#bk").onclick=down;$("#lnp").onclick=left;$("#lnx").onclick=right;$("#lne").onclick=up;
 $("#jump").onclick=e=>{const b=e.target.closest("[data-r]");if(b)goRoom(b.dataset.r)};
 on(window,"keydown",e=>{
   if(svP>=0){svKey(e);return}   /* slide viewer open: it owns the keyboard */
@@ -860,6 +864,28 @@ function perf(t,raw){if(QPIN||dprQ<=1||document.hidden||tr||svP>=0)return;if(pfT
   if(raw>0&&raw<.5){pfN++;pfS+=raw}if(pfN<90)return;const avg=pfS/pfN;pfN=0;pfS=0;
   if(avg>1/40){dprQ=Math.max(1,Math.round((dprQ-.25)*4)/4);size()}}
 
+/* lobby: portals. The most-open door shows its actual room. A second camera stands in the room as if the doorway were the room's
+   entrance: the doorway maps onto the spot the room's own camera takes, so walking up to a door moves the view inside it with
+   correct parallax, and at the fade the doorway shows exactly the view you arrive to. The room is rendered into a half-size
+   texture that the space behind the door samples at screen coordinates. A clip plane at the room camera removes anything
+   between the portal camera and the room. Only one door renders; a barely-open door refreshes every other frame. */
+const pRT=new THREE.WebGLRenderTarget(2,2),pCam=new THREE.PerspectiveCamera();pCam.matrixAutoUpdate=false;
+const pM=new THREE.Matrix4(),pR=new THREE.Matrix4(),pT=new THREE.Matrix4(),pV=new THREE.Vector3(),pO=new THREE.Vector3(),pClip=new THREE.Plane(),pBuf=new THREE.Vector2();
+let pN=0,pLast=null;
+function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
+  if(St.room)return;let best=null,ba=.03;ORDER.forEach(id=>{const a=ldoors[id].a;if(a>ba){ba=a;best=id}});if(!best){pLast=null;return}
+  const d=ldoors[best],u=d.vm.uniforms,i=ORDER.indexOf(best),rp=roomPose(best),yaw=rp[2],mv=Math.min(1,ba/.1);
+  R.getDrawingBufferSize(pBuf);const w=Math.max(2,pBuf.x>>1),h=Math.max(2,pBuf.y>>1);if(pRT.width!==w||pRT.height!==h){pRT.setSize(w,h);pLast=null}
+  u.res.value.copy(pBuf);u.tMap.value=pRT.texture;
+  if(ba<.3&&pLast===best&&(pN++&1)){u.mixv.value=mv;return}
+  pT.makeTranslation(-DX[i],-1.6,-LZ);pR.makeRotationY(yaw);pM.makeTranslation(rp[0],1.6,rp[1]).multiply(pR).multiply(pT);
+  cam.updateMatrixWorld();pCam.matrix.multiplyMatrices(pM,cam.matrixWorld);pCam.matrixWorld.copy(pCam.matrix);pCam.matrixWorldInverse.copy(pCam.matrixWorld).invert();
+  pCam.projectionMatrix.copy(cam.projectionMatrix);pCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+  pV.set(-Math.sin(yaw),0,-Math.cos(yaw));pClip.setFromNormalAndCoplanarPoint(pV,pO.set(rp[0],1.6,rp[1]));
+  const rv=refl?refl.visible:false;if(refl)refl.visible=false;d.vest.visible=false;
+  R.clippingPlanes=[pClip];R.setRenderTarget(pRT);R.clear();R.render(S3,pCam);R.setRenderTarget(null);R.clippingPlanes=[];
+  if(refl)refl.visible=rv;d.vest.visible=true;pLast=best;u.mixv.value=mv}
+
 /* ---------- loop ---------- */
 let baseFov=70,voC=0,voY=0;
 function size(){R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix()}
@@ -898,7 +924,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
     d.blade.material.opacity=(.5*sh+.5*fl)*iv;d.shaft.material.opacity=(.11*sh+.2*fl)*iv;d.blade.visible=d.shaft.visible=!St.room&&d.blade.material.opacity>.004});
   if(svP>=0)return;   /* the slide viewer covers the scene: skip the render */
   if(refl)refl.visible=!St.room;   /* the mirror pass is only needed in the lobby */
-  fx(t);anim.forEach(f=>f(t));R.render(S3,cam)}
+  fx(t);anim.forEach(f=>f(t));portal();R.render(S3,cam)}
 /* lighting is always "dim" (the soft option and its toggle were removed); the intro scales its fade-in by this too */
 const dim=true;ambL.intensity=.36*.62;hemL.intensity=.42*.62;hallLights.forEach(([l,b])=>l.intensity=b*.62);
 $("#lg").onclick=()=>{if(onLang)onLang(HE?"en":"he",St.room||(tr&&tr.id)||null)};

@@ -23,7 +23,8 @@ kbd{display:inline-grid;place-items:center;min-width:1.45rem;height:1.35rem;padd
 .hud{position:fixed;z-index:5;pointer-events:none;animation:hudIn 1s 1.6s var(--ease) both}   /* after the lobby's lights-on intro */
 .hud>*{pointer-events:auto}
 @keyframes hudIn{from{opacity:0}}
-.name{top:calc(22px + env(safe-area-inset-top,0px));left:26px;pointer-events:none;line-height:1.25}
+.name{top:calc(22px + env(safe-area-inset-top,0px));left:26px;pointer-events:auto;line-height:1.25;text-align:start;padding:0;cursor:pointer}
+.name b{transition:color .2s}.name:hover b{color:var(--accent)}
 .name b{display:block;font:600 1.02rem var(--display);letter-spacing:-.01em}
 .name span{display:block;margin-top:.2rem;font:500 .64rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .jump{top:calc(20px + env(safe-area-inset-top,0px));right:22px;display:flex;gap:.15rem;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
@@ -83,7 +84,7 @@ body:has(.lnav.on) .toast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
 @media(max-width:700px){
  html body .name{top:calc(14px + env(safe-area-inset-top,0px));left:16px;transition:opacity .3s}
  html body .name b{font-size:.98rem}html body .name span{display:none}
- html body:has(.rb.on) .name{opacity:0}
+ html body:has(.rb.on) .name{opacity:0;pointer-events:none}
  html body .xp{top:calc(19px + env(safe-area-inset-top,0px));left:auto;right:16px;gap:.3rem}html body .xp>span:first-child{display:none}
  html body .rb{top:calc(9px + env(safe-area-inset-top,0px));left:10px;right:auto;margin:0;width:auto;bottom:auto;transform:translateY(-6px);padding:.38rem .7rem .38rem .5rem;font-size:.8rem}
  html body .rb.on{transform:none}
