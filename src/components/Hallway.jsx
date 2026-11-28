@@ -5,13 +5,12 @@ import { skills, aboutParagraphs, linkedinUrl, mapProjects } from '../data/hallw
 import { he, LANGS } from '../data/i18n';
 import photoUrl from '../assets/images/profile-hallway.jpg';
 
-// Language: ?lang=he|en in the URL wins, then the last choice (localStorage), then English.
+// Language: ?lang=he|en in the URL, otherwise English. The choice is not remembered between visits,
+// so a plain visit always opens in English; switching writes ?lang= into the URL so a reload keeps it.
 function initialLang() {
   try {
     const q = new URLSearchParams(window.location.search).get('lang');
     if (LANGS.includes(q)) return q;
-    const s = localStorage.getItem('lang');
-    if (LANGS.includes(s)) return s;
   } catch (_) {}
   return 'en';
 }
@@ -38,7 +37,12 @@ function Hallway() {
       lang,
       startRoom,
       onLang: (next, room) => {
-        try { localStorage.setItem('lang', next); } catch (_) {}
+        try {
+          localStorage.removeItem('lang'); // drop the choice older versions saved
+          const u = new URL(window.location.href);
+          if (next === 'en') u.searchParams.delete('lang'); else u.searchParams.set('lang', next);
+          window.history.replaceState(null, '', u);
+        } catch (_) {}
         setView({ lang: next, startRoom: room || null });
       },
     });
