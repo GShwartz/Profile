@@ -1,0 +1,883 @@
+/* eslint-disable */
+// The 3D hallway portfolio. Builds the Three.js scene and the on-screen controls inside `root`
+// and returns a function that removes everything again (React calls it on unmount).
+import * as THREE from "three";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { LOGO, LCOL, PROJ_LOGOS, ABOUT_LOGOS } from "./logos";
+
+const HUD = `<canvas id="c" aria-hidden="true"></canvas>
+<div id="fade" aria-hidden="true"></div>
+<div id="vig" aria-hidden="true"></div>
+<div class="hud name"><b>Gil Shwartz</b><span>DevOps Engineer</span></div>
+<div class="hud xp" id="xp" aria-live="polite"><span>Explored</span><b id="xpn">0</b><span>/ 5</span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+<div class="hud toast" id="toast" role="status"><p><b>You've seen it all.</b> Let's talk.</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="Dismiss">✕</button></div>
+<nav class="hud jump" id="jump" aria-label="Rooms"></nav>
+<div class="hud prompt" id="prompt" aria-live="polite"></div>
+<div class="hud lnav" id="lnav" role="group" aria-label="Doors"><button class="lnb" id="lnp" aria-label="Previous door"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">Enter <b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="Next door"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<button class="hud rb" id="rb" aria-label="Back to the lobby" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Lobby</span><kbd>Esc</kbd></button>
+<aside class="panel" id="panel" aria-label="Room content"><button class="back" id="bk">← Back to the lobby</button><p class="kick" id="pk"></p><h2 id="pt"></h2><div id="pb"></div></aside>
+<div class="sv" id="sv" role="dialog" aria-modal="true" aria-labelledby="svt" hidden>
+  <header class="svbar">
+    <div class="svh"><small id="svk"></small><b id="svt"></b></div>
+    <span class="svn" id="svn" aria-live="polite"></span>
+    <button class="svi" id="svf" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="svi" id="svx" aria-label="Close slides" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="svstage">
+    <button class="svnav" id="svp" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <figure class="svfig" id="svfig"><img id="svimg" alt="" draggable="false"><span class="svspin" aria-hidden="true"></span><span class="svend" id="svend"></span></figure>
+    <button class="svnav" id="svq" aria-label="Next slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="svbot"><p class="svrot">Turn your phone sideways for a bigger view</p><div class="svprog" aria-hidden="true"><i id="svpr"></i></div><nav class="svth" id="svth" aria-label="Slides"></nav></div>
+  <footer class="svfoot"><button class="svproj" id="svpp"></button><span class="svhint">← → to page through · Esc to close</span><button class="svproj nx" id="svnp"></button></footer>
+</div>`;
+
+export default function createHallway(root, { projects, skills, aboutP, photoUrl, linkedin }) {
+  const probe = document.createElement("canvas");
+  const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
+  if (!gl) {
+    root.innerHTML = '<div class="nogl"><h1>Gil Shwartz</h1><p>DevOps Engineer</p><p>This interactive portfolio needs WebGL, which your browser does not support or has switched off.</p><p><a href="' + linkedin + '" target="_blank" rel="noopener noreferrer">LinkedIn</a></p></div>';
+    return () => { root.innerHTML = ""; };
+  }
+  root.innerHTML = HUD;
+  let dead = false, raf = 0;
+  const offs = [];
+  const on = (t, e, f, o) => { t.addEventListener(e, f, o); offs.push(() => t.removeEventListener(e, f, o)); };
+  const PHOTO = photoUrl;
+  function dispose() {
+    dead = true;
+    cancelAnimationFrame(raf);
+    clearTimeout(showT);
+    offs.forEach((f) => f());
+    document.body.classList.remove("panelopen");
+    S3.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const m = o.material;
+      (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => { if (mm.map) mm.map.dispose(); mm.dispose(); });
+    });
+    if(refl)refl.getRenderTarget().dispose();
+    R.dispose();
+    if (R.forceContextLoss) R.forceContextLoss();
+    root.innerHTML = "";
+  }
+
+/* ---------- content ---------- */
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rooms={
+ about:{name:"About",c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>Gil Shwartz</b><span>DevOps Engineer</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
+ skills:{name:"Skills",c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
+ projects:{name:"Projects",c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">View slides (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">Video demo</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">Script</a>`:""}</div></div>`).join("")},
+ education:{name:"Education",c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[["SELA",[["2022","DevOps Bootcamp"]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],["ITQ & Ministry of Innovation",[["2021","Cyber Security Hands-On Bootcamp"]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020","Cybersecurity Practitioner, graduated with distinction"],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
+ contact:{name:"Contact",c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">Let’s talk about your next project or role.</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">Message me on LinkedIn <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
+};
+const stops=[4,-4,-14,-24];
+
+/* ---------- scene ---------- */
+const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const R=new THREE.WebGLRenderer({canvas:$("#c"),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));
+const S3=new THREE.Scene();S3.background=new THREE.Color(0x0b0c0f);S3.fog=new THREE.Fog(0x0b0c0f,16,52);
+const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.position.set(0,1.6,4);
+const ambL=new THREE.AmbientLight(0xd9d2c7,.36),hemL=new THREE.HemisphereLight(0xefe7da,0x16161a,.42),hallLights=[];S3.add(ambL,hemL);
+const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o));
+function box(w,h,d,x,y,z,m){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);S3.add(b);return b}
+const glow=c=>new THREE.MeshBasicMaterial({color:c});
+/* fill lights along the line of the old hallway: the rooms' look was tuned with them */
+[2,-8,-18,-27].forEach(z=>{const l=new THREE.PointLight(0xfff0e0,.85,18);l.position.set(0,3.2,z);S3.add(l);hallLights.push([l,.85])});
+const poolT=tex(128,128,(x,W,H)=>{const g=x.createRadialGradient(64,64,2,64,64,64);g.addColorStop(0,"rgba(255,255,255,.95)");g.addColorStop(.5,"rgba(255,255,255,.25)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,W,H)});
+const addM=(c,o)=>new THREE.MeshBasicMaterial({map:poolT,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false});
+const pool=(x,z,w,h,c,o)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),addM(c,o));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);S3.add(m);return m};
+
+/* signs */
+function tex(W,H,draw){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),t=new THREE.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();const go=()=>{x.clearRect(0,0,W,H);draw(x,W,H);t.needsUpdate=true};t.redraw=go;go();if(document.fonts)document.fonts.ready.then(go);return t}
+function plate(w,h,draw){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(w*256,h*256,draw)}))}
+const frameRect=(x,W,H,c)=>{x.fillStyle="#0f1522";x.fillRect(0,0,W,H);x.strokeStyle=c;x.lineWidth=H*.06;x.strokeRect(H*.03,H*.03,W-H*.06,H-H*.06)};
+const txt=(x,s,px,py,sz,c,al="center")=>{x.font=`700 ${sz}px 'Inter Tight','Segoe UI',sans-serif`;x.textAlign=al;x.textBaseline="middle";x.fillStyle=c;x.fillText(s,px,py)};
+const pick=[];
+
+/* rooms */
+/* every room: graphite box, matte concrete floor, a warm slot light in the ceiling and a shadow gap at the floor (no extra lights) */
+let roomFloorT=null;
+function shell(cx,cz,w,d,c,wc,so=0){box(w,3.6,d,cx,1.8,cz,std(wc||0x1d1f24,{side:THREE.BackSide,roughness:.92}));const l=new THREE.PointLight(new THREE.Color(0xffead6).lerp(new THREE.Color(c),.25),1.2,11);l.position.set(cx,3,cz);S3.add(l);
+  if(!roomFloorT){roomFloorT=tex(256,256,(x,W,H)=>{x.fillStyle="#26262a";x.fillRect(0,0,W,H);let sd=13;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+    for(let i=0;i<30;i++){const px=rnd()*W,py=rnd()*H,r=20+rnd()*70,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,i%2?"rgba(255,255,255,.03)":"rgba(0,0,0,.07)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+    for(let i=0;i<1600;i++){x.fillStyle=i%3?`rgba(0,0,0,${(rnd()*.12).toFixed(3)})`:`rgba(255,255,255,${(rnd()*.05).toFixed(3)})`;x.fillRect(rnd()*W,rnd()*H,1,1)}
+    x.fillStyle="rgba(0,0,0,.5)";x.fillRect(0,0,W,1.5);x.fillRect(0,0,1.5,H)});roomFloorT.wrapS=roomFloorT.wrapT=THREE.RepeatWrapping;roomFloorT.repeat.set(2.2,2.2)}
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(w-.02,d-.02),std(0xffffff,{map:roomFloorT,roughness:.82,metalness:.04}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,.008,cz);S3.add(fl);
+  const along=cx!==0,slot=glow(0xfff1e0)   /* side rooms: slot runs along the wall the camera faces; contact: across the view */,sof=std(0x121316,{roughness:.9});
+  if(so!==null){box(along?.07:w-1.4,.015,along?d-1.4:.07,cx+so,3.592,cz,slot);box(along?.34:w-1.2,.03,along?d-1.2:.34,cx+so,3.6,cz,sof)}}   /* so: slot offset toward the back wall (keeps it clear of the HUD when the camera stands near the door) */
+const anim=[];let hoverTV=-1;const chart={spin:null,bars:[],hover:-1,sel:-1,t0:-99,call:null,ctx:null,ct:null,callSet:-2,listSet:-2,vel:0,drag:null,s:1};const tvs=[];
+function rug(x,z,c){const m=new THREE.Mesh(new THREE.CircleGeometry(1.9,64),std(0x1e1e21,{roughness:1}));m.rotation.x=-Math.PI/2;m.position.set(x,.014,z);S3.add(m);   /* graphite wool, a fine brass edge */
+  const e=new THREE.Mesh(new THREE.RingGeometry(1.86,1.875,96),new THREE.MeshBasicMaterial({color:0xd4a86a,transparent:true,opacity:.4,depthWrite:false}));e.rotation.x=-Math.PI/2;e.position.set(x,.016,z);S3.add(e)}
+function place(g,x,z){g.position.set(x,0,z);S3.add(g);return g}
+const mk=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);return o};
+const B=THREE.BoxGeometry;
+const skCol=i=>new THREE.Color().setHSL((.58+i/skills.length)%1,.34,.27),SKB=new THREE.Color(0xd4a86a);
+const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+const FD="'Inter Tight','Segoe UI',sans-serif",FB="'Inter','Segoe UI',sans-serif",FM="'JetBrains Mono',Consolas,monospace";
+
+/* Skills: a radial instrument on a graphite plinth. Each skill is a slim matte arc (all the same length: no levels are shown);
+   the active one lifts, gains a brass edge and its name turns brass. Names run around the rim; the callout above names the active skill. */
+const skShort=["Scripting","Web","Databases","Virtualization","Containers","Config Mgmt","CI/CD","Monitoring","Cloud","IaC","Windows","Linux","SCM","Applied AI"];
+function buildChart(g,s){
+  const n=skills.length,tilt=new THREE.Group(),spin=new THREE.Group();
+  chart.s=s;tilt.rotation.z=.62*s;tilt.position.y=1.25;tilt.scale.setScalar(innerWidth<innerHeight?.66:.8);   /* sized to sit clear of the walls */tilt.add(spin);g.add(tilt);chart.spin=spin;
+  const BR=0xd4a86a,flat=(r0,r1,col,op,y)=>{const o=mk(new THREE.RingGeometry(r0,r1,160),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}),0,y,0);o.rotation.x=-Math.PI/2;return o};
+  tilt.add(mk(new THREE.CylinderGeometry(2.04,2.1,.12,128),std(0x17181b,{roughness:.86,metalness:.08}),0,-.07,0));   /* plinth */
+  tilt.add(flat(2.0,2.022,BR,.6,-.006));                                                                                 /* brass rim */
+  const tp=[];for(let i=0;i<144;i++){const a=i/144*Math.PI*2,r0=i%12?1.9:1.85;tp.push(Math.cos(a)*r0,-.005,Math.sin(a)*r0,Math.cos(a)*1.96,-.005,Math.sin(a)*1.96)}
+  const tg=new THREE.BufferGeometry();tg.setAttribute("position",new THREE.Float32BufferAttribute(tp,3));
+  spin.add(new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:BR,transparent:true,opacity:.32})));               /* tick ring turns with the dial */
+  tilt.add(mk(new THREE.CylinderGeometry(.34,.37,.1,64),std(0x131417,{roughness:.55,metalness:.3}),0,.04,0));            /* hub */
+  const hub=mk(new THREE.CircleGeometry(.33,64),new THREE.MeshBasicMaterial({map:tex(256,256,(x,W,H)=>{x.textAlign="center";x.textBaseline="alphabetic";x.fillStyle="#ece8e1";x.font="600 108px "+FD;x.fillText(String(n),W/2,H*.57);
+    x.fillStyle="#d4a86a";x.font="500 21px "+FM;x.fillText("SKILL  AREAS",W/2,H*.75)}),transparent:true}),0,.092,0);hub.rotation.set(-Math.PI/2,0,-s*Math.PI/2);tilt.add(hub);
+  skills.forEach((sk,i)=>{
+    const a0=i*2*Math.PI/n+.04,a1=(i+1)*2*Math.PI/n-.04,m=(a0+a1)/2,r1=1.7,sh=new THREE.Shape();   /* every arc has full reach: no levels are shown */
+    sh.absarc(0,0,r1,a0,a1,false);sh.absarc(0,0,.46,a1,a0,true);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:20}),col=skCol(i);
+    const mat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.06,roughness:.8,metalness:.04,transparent:true,opacity:1});
+    const mesh=new THREE.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.userData.sk=i;
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geo,30),new THREE.LineBasicMaterial({color:BR,transparent:true,opacity:0}));mesh.add(edge);
+    /* name on the plinth, running around the rim (flipped in fx so it always reads upright) */
+    const lb=new THREE.Mesh(new THREE.PlaneGeometry(.84,.17),new THREE.MeshBasicMaterial({map:tex(512,104,(x,W,H)=>{const t=skShort[i];let fs=58;x.font="500 "+fs+"px "+FB;while(x.measureText(t).width>W-24&&fs>28){fs-=2;x.font="500 "+fs+"px "+FB}
+      x.textAlign="center";x.textBaseline="middle";x.fillStyle="#e2ddd5";x.fillText(t,W/2,H/2+2)}),transparent:true,depthWrite:false}));
+    lb.position.set(Math.cos(m)*1.76,Math.sin(m)*1.76,.06);mesh.add(lb);
+    spin.add(mesh);chart.bars.push({m:mesh,mat,col,lb,edge,a:m,hh:.01,lift:0,k:0});
+  });
+  const cv=document.createElement("canvas");cv.width=640;cv.height=200;chart.ctx=cv.getContext("2d");chart.ct=new THREE.CanvasTexture(cv);chart.ct.anisotropy=R.capabilities.getMaxAnisotropy();
+  const call=new THREE.Sprite(new THREE.SpriteMaterial({map:chart.ct,transparent:true,opacity:0,depthWrite:false,depthTest:false}));
+  call.scale.set(2.4,.75,1);call.position.set(0,3.2,0);call.renderOrder=10;g.add(call);chart.call=call;
+}
+function drawCall(i){const x=chart.ctx,W=640,H=200;x.clearRect(0,0,W,H);
+  if(i>=0){const n=skills[i][0],d=skills[i][1],c="#"+skCol(i).getHexString();
+    rr(x,4,4,W-8,H-8,20);x.fillStyle="rgba(17,18,22,.94)";x.fill();x.lineWidth=2;x.strokeStyle="rgba(255,255,255,.14)";x.stroke();
+    x.fillStyle="#d4a86a";x.fillRect(30,36,3,H-72);
+    x.textAlign="left";x.textBaseline="alphabetic";x.font="500 20px "+FM;x.fillStyle="#d4a86a";x.fillText(String(i+1).padStart(2,"0")+" / "+String(skills.length).padStart(2,"0"),56,64);
+    x.fillStyle=c;x.beginPath();x.arc(W-44,57,7,0,7);x.fill();
+    let fs=50;x.font="600 "+fs+"px "+FD;while(x.measureText(n).width>W-96&&fs>28){fs-=2;x.font="600 "+fs+"px "+FD}
+    x.fillStyle="#ece8e1";x.fillText(n,56,120);
+    x.font="400 25px "+FB;x.fillStyle="#94908a";x.fillText(d,56,160,W-96)}
+  chart.ct.needsUpdate=true}
+
+/* Projects: one TV per project, hung on the wall facing the entrance */
+const tvCol=i=>["#a597dc","#7fa7d9","#e0908a","#86c2a6","#d9b46a","#8fb7c9"][i%6];
+const tagline=p=>{const c=p.d.indexOf(":");return c>0&&c<70?p.d.slice(0,c):p.d.split(/(?<=\.)\s/)[0]};   /* "A recipe book for cloud servers: ..." -> the part before the colon */
+function buildTVs(s,z0){
+  const n=projects.length,C=n>6?4:3,dir=s===-1?1:-1,w=C===4?1.55:1.6,h=w*.5625,dz=w+(C===4?.13:.2);   /* 3 per row up to 6 TVs, 4 per row beyond */
+  projects.forEach((p,i)=>{
+    const cl=i%C,rw=i/C|0,nr=Math.min(C,n-rw*C),zz=z0-dir*(cl-(nr-1)/2)*dz,y=(C===4?2.4:2.5)-rw*(h+(C===4?.23:.3)),hex=tvCol(i),col=new THREE.Color(hex);
+    const rgb=[col.r,col.g,col.b].map(v=>Math.round(v*255)).join(","),tag=tagline(p);
+    /* the face is read from across the room, so it carries only a few large items: the full text is in the side panel and the slides */
+    const map=tex(1024,576,(x,W,H)=>{
+      x.fillStyle="#111214";x.fillRect(0,0,W,H);
+      const gr=x.createRadialGradient(W*.92,H*.06,10,W*.92,H*.06,W*.8);gr.addColorStop(0,`rgba(${rgb},.22)`);gr.addColorStop(1,"rgba(17,18,20,0)");x.fillStyle=gr;x.fillRect(0,0,W,H);
+      x.fillStyle=hex;x.fillRect(0,0,10,H);
+      x.font="800 300px "+FD;x.textAlign="right";x.textBaseline="alphabetic";x.fillStyle="rgba(255,255,255,.05)";x.fillText(String(i+1).padStart(2,"0"),W-30,H-20);
+      x.textAlign="left";x.textBaseline="middle";
+      x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText(("Project "+String(i+1).padStart(2,"0")+"  ·  "+p.y).toUpperCase(),64,72,W-128);
+      let fs=104;x.font="700 "+fs+"px "+FD;while(x.measureText(p.t).width>W-128&&fs>56){fs-=4;x.font="700 "+fs+"px "+FD}
+      x.fillStyle="#efebe4";x.fillText(p.t,64,164,W-128);
+      x.font="400 50px "+FB;x.fillStyle="#bdb7ae";
+      const lines=[];let ln="";for(const wd of tag.split(" ")){const t2=ln?ln+" "+wd:wd;if(x.measureText(t2).width>W-128){lines.push(ln);ln=wd}else ln=t2}lines.push(ln);
+      lines.slice(0,2).forEach((l,k)=>x.fillText(k===1&&lines.length>2?l.replace(/\s*\S*$/,"")+"…":l,64,256+k*62,W-128));
+      let tx=64;x.font="500 34px "+FB;
+      p.l.split(" | ").slice(0,4).forEach(t=>{const tw=x.measureText(t).width+40;if(tx+tw>W-64)return;rr(x,tx,384,tw,56,28);x.strokeStyle="rgba(255,255,255,.22)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.fillText(t,tx+20,413);tx+=tw+14;});
+      let bx=64;[["▶  View slides",p.sl&&p.sl.length],["GitHub",p.g],["▶  Video",p.v],["Script",p.s]].forEach(([t,on])=>{if(!on||bx>W-200)return;x.font="600 38px "+FB;const bw=x.measureText(t).width+56;rr(x,bx,470,bw,70,35);x.fillStyle=t==="GitHub"?"rgba(255,255,255,.12)":"#ece8e1";x.fill();x.fillStyle=t==="GitHub"?"#fff":"#0b0c0f";x.fillText(t,bx+28,506);bx+=bw+16});
+    });
+    const g=new THREE.Group();g.position.set(s*9.95,y,zz);g.rotation.y=s===-1?Math.PI/2:-Math.PI/2;
+    g.add(mk(new B(w+.06,h+.06,.05),std(0x141518,{roughness:.45,metalness:.5})));   /* slim satin bezel */
+    const mat=new THREE.MeshBasicMaterial({map}),sc=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);sc.position.z=.026;sc.userData.tv=i;g.add(sc);
+    g.add(mk(new B(.5,.28,.06),std(0x18191c),0,0,-.06));
+    const halo=new THREE.Mesh(new THREE.PlaneGeometry(w+.34,h+.34),new THREE.MeshBasicMaterial({map:poolT,color:0xffe3c2,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.z=-.075;g.add(halo);   /* faint warm wash on the wall */
+    g.add(mk(new THREE.SphereGeometry(.011,8,8),glow(0xd4a86a),w/2-.05,-(h/2+.018),.026));
+    S3.add(g);tvs.push({g,screen:sc,mat,i,k:0});
+  });
+}
+function wrapT(x,t,px,py,mw,lh){let ln="",y=py;for(const w of t.split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw){x.fillText(ln,px,y);y+=lh;ln=w}else ln=t2}x.fillText(ln,px,y);return y+lh}
+/* Left wall: every logo is its own framed picture, hung directly on the wall */
+function buildLogoWall(s,z0,list,accent){
+  const dir=s===-1?1:-1,zw=z0+dir*3.5,X=u=>s*(10.05-u),ry=dir===1?Math.PI:0,fm=std(0x18191c,{metalness:.4,roughness:.5});
+  list.forEach((k,i)=>{
+    const col=i%4,row=i/4|0,u=.38+col*.6,y=3.05-row*.6,c=LCOL[k],lg=LOGO[k],w=lg[0],h=lg[1],d=lg[2];
+    const map=tex(256,256,(x,W,H)=>{
+      const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#19191c");g.addColorStop(1,"#0f1012");x.fillStyle=g;x.fillRect(0,0,W,H);
+      const rg=x.createRadialGradient(W/2,H/2,8,W/2,H/2,W*.6);rg.addColorStop(0,c+"1c");rg.addColorStop(1,c+"00");x.fillStyle=rg;x.fillRect(0,0,W,H);
+      x.strokeStyle="#d4a86a55";x.lineWidth=2;x.strokeRect(12,12,W-24,H-24);
+      const sc=120/Math.max(w,h);x.save();x.shadowColor=c;x.shadowBlur=10;x.translate(W/2-w*sc/2,H/2-h*sc/2);x.scale(sc,sc);x.fillStyle=c;x.fill(new Path2D(d));x.restore()});
+    S3.add(mk(new B(.5,.5,.035),fm,X(u),y,zw-dir*.0175));
+    const pic=new THREE.Mesh(new THREE.PlaneGeometry(.44,.44),new THREE.MeshBasicMaterial({map}));pic.position.set(X(u),y,zw-dir*.04);pic.rotation.y=ry;S3.add(pic)});
+}
+
+/* About room, right wall: a window onto a futuristic city with parks and trees */
+function cityTex(x,W,H){
+  let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  const sg=x.createLinearGradient(0,0,0,H*.82);[[0,"#07080b"],[.5,"#151821"],[.82,"#3b3036"],[1,"#a8705a"]].forEach(a=>sg.addColorStop(a[0],a[1]));x.fillStyle=sg;x.fillRect(0,0,W,H);
+  for(let i=0;i<170;i++){x.fillStyle="rgba(255,255,255,"+(.2+rnd()*.7).toFixed(2)+")";x.fillRect(rnd()*W,rnd()*H*.55,1+rnd()*2,1+rnd()*2)}
+  const mg=x.createRadialGradient(W*.82,H*.2,6,W*.82,H*.2,150);mg.addColorStop(0,"rgba(255,245,220,.95)");mg.addColorStop(.3,"rgba(255,245,220,.35)");mg.addColorStop(1,"rgba(255,245,220,0)");x.fillStyle=mg;x.fillRect(W*.5,0,W*.5,H*.6);
+  x.fillStyle="#fff6df";x.beginPath();x.arc(W*.82,H*.2,40,0,7);x.fill();
+  const layer=(base,mnH,mxH,mnW,mxW,fill,neon,wins)=>{let px=-20;while(px<W){const w=mnW+rnd()*(mxW-mnW),h=mnH+rnd()*(mxH-mnH);x.fillStyle=fill;x.fillRect(px,base-h,w,h+H);
+    if(neon&&rnd()<.55){x.fillStyle=rnd()<.5?"rgba(255,214,160,.5)":"rgba(220,225,235,.35)";x.fillRect(px,base-h,2,h)}
+    if(wins)for(let wy=base-h+10;wy<base-6;wy+=12)for(let wx=px+5;wx<px+w-5;wx+=9)if(rnd()<.35){x.fillStyle=rnd()<.75?"rgba(255,200,130,.7)":"rgba(220,228,240,.55)";x.fillRect(wx,wy,4,6)}
+    if(rnd()<.25){x.strokeStyle="rgba(200,200,205,.4)";x.lineWidth=2;x.beginPath();x.moveTo(px+w/2,base-h);x.lineTo(px+w/2,base-h-30-rnd()*40);x.stroke();x.fillStyle="#e07a5a";x.beginPath();x.arc(px+w/2,base-h-30,3,0,7);x.fill()}
+    if(rnd()<.22){x.fillStyle="#2f4a3a";x.fillRect(px,base-h-8,w,8);for(let tx=px+6;tx<px+w;tx+=14){x.beginPath();x.arc(tx,base-h-12,7,0,7);x.fill()}}
+    px+=w+2+rnd()*6}};
+  layer(H*.72,90,230,28,62,"#1c1e26",0,0);layer(H*.8,160,380,42,92,"#111318",1,1);
+  const hx=W*.3,hw=84,hb=H*.84,ht=H*.78,hg=x.createLinearGradient(hx,hb-ht,hx+hw,hb);hg.addColorStop(0,"#8f9aa8");hg.addColorStop(.5,"#3a4250");hg.addColorStop(1,"#15181e");x.fillStyle=hg;x.fillRect(hx,hb-ht,hw,ht+H);
+  x.fillStyle="rgba(255,226,190,.2)";for(let i=0;i<9;i++)x.fillRect(hx+8,hb-ht+30+i*46,hw-16,3);
+  x.strokeStyle="rgba(255,214,160,.45)";x.lineWidth=3;x.beginPath();x.ellipse(hx+hw/2,hb-ht*.55,hw*1.1,16,0,0,7);x.stroke();
+  x.fillStyle="#e07a5a";x.fillRect(hx+hw/2-1.5,hb-ht-34,3,34);x.beginPath();x.arc(hx+hw/2,hb-ht-34,5,0,7);x.fill();
+  x.strokeStyle="rgba(220,210,195,.3)";x.lineWidth=3;x.beginPath();x.moveTo(0,H*.56);x.lineTo(W,H*.56);x.stroke();
+  for(let i=0;i<7;i++){x.fillStyle="rgba(255,205,140,.8)";x.fillRect(W*.5+i*44,H*.535,38,16)}
+  [["#ffe0b8",0],["#e8ecf2",1],["#ffcf8a",2]].forEach(a=>{for(let i=0;i<5;i++){const lx=rnd()*W,ly=H*(.2+rnd()*.32),ll=50+rnd()*110,lg=x.createLinearGradient(lx,ly,lx+ll,ly);lg.addColorStop(0,"rgba(255,255,255,0)");lg.addColorStop(1,a[0]);x.strokeStyle=lg;x.lineWidth=3;x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+ll,ly+(rnd()-.5)*8);x.stroke()}});
+  const mi=x.createLinearGradient(0,H*.6,0,H*.88);mi.addColorStop(0,"rgba(255,190,150,0)");mi.addColorStop(1,"rgba(255,190,150,.12)");x.fillStyle=mi;x.fillRect(0,H*.6,W,H*.3);
+  const wt=x.createLinearGradient(0,H*.88,0,H);wt.addColorStop(0,"#15181e");wt.addColorStop(1,"#08090c");x.fillStyle=wt;x.fillRect(0,H*.88,W,H*.12);
+  for(let i=0;i<60;i++){x.fillStyle=["rgba(255,214,160,.2)","rgba(230,232,238,.12)","rgba(255,200,130,.18)"][i%3];x.fillRect(rnd()*W,H*.89+rnd()*H*.1,2,6+rnd()*14)}
+  x.fillStyle="#141a17";x.beginPath();x.moveTo(0,H*.8);x.quadraticCurveTo(W*.18,H*.7,W*.38,H*.92);x.lineTo(W*.38,H);x.lineTo(0,H);x.fill();
+  x.fillStyle="#182019";x.beginPath();x.moveTo(W,H*.78);x.quadraticCurveTo(W*.82,H*.72,W*.6,H*.94);x.lineTo(W*.6,H);x.lineTo(W,H);x.fill();
+  const qb=(x0,y0,cx,cy,x1,y1,t)=>[(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*x1,(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*y1];
+  const tree=(tx,ty,sz,pine)=>{x.fillStyle="#2c1f14";x.fillRect(tx-sz*.05,ty-sz*.45,sz*.1,sz*.45);
+    if(pine){for(let i=0;i<3;i++){const y0=ty-sz*.3-i*sz*.28,w=sz*(.5-i*.1);x.fillStyle=i%2?"#2a3a2f":"#223028";x.beginPath();x.moveTo(tx,y0-sz*.4);x.lineTo(tx-w,y0);x.lineTo(tx+w,y0);x.fill()}}
+    else{x.fillStyle="#2e4235";[[0,-.8,.38],[-.28,-.6,.3],[.28,-.6,.3]].forEach(a=>{x.beginPath();x.arc(tx+a[0]*sz,ty+a[1]*sz,a[2]*sz,0,7);x.fill()});x.fillStyle="#3c5444";x.beginPath();x.arc(tx-sz*.1,ty-sz*.9,sz*.18,0,7);x.fill()}};
+  [.04,.16,.28,.4,.52,.64,.78,.9].forEach((t,i)=>{const a=qb(0,H*.8,W*.18,H*.7,W*.38,H*.92,t),b=qb(W,H*.78,W*.82,H*.72,W*.6,H*.94,t);tree(a[0],a[1]+8,60+((i*37)%30),i%3===1);tree(b[0],b[1]+8,56+((i*53)%30),i%3===0)});
+  const vg=x.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.65);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.5)");x.fillStyle=vg;x.fillRect(0,0,W,H);
+}
+function buildWindow(s,z0){
+  const dir=s===-1?1:-1,zw=z0-dir*3.5,X=u=>s*(10.05-u),ry=dir===1?0:Math.PI,cx=X(1.15),cy=1.95,ww=1.4,wh=1.85,zi=d=>zw+dir*d;
+  const view=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),new THREE.MeshBasicMaterial({map:tex(840,1100,cityTex)}));view.position.set(cx,cy,zi(.02));view.rotation.y=ry;S3.add(view);
+  const fm=std(0x18191c,{metalness:.5,roughness:.4}),tr=std(0x2e2f33,{roughness:.6}),add=(w,h,d,x,y,z,m)=>S3.add(mk(new B(w,h,d),m,x,y,z));
+  /* inner frame with mullions */
+  add(.06,wh+.12,.1,cx-ww/2-.03,cy,zi(.05),fm);add(.06,wh+.12,.1,cx+ww/2+.03,cy,zi(.05),fm);add(ww+.12,.06,.1,cx,cy+wh/2+.03,zi(.05),fm);add(ww+.12,.06,.1,cx,cy-wh/2-.03,zi(.05),fm);
+  add(.045,wh,.08,cx,cy,zi(.05),fm);add(ww,.04,.08,cx,cy+wh*.14,zi(.05),fm);
+  /* painted trim (architrave) flush with the wall, and a slim sill */
+  add(.12,wh+.4,.03,cx-ww/2-.12,cy,zi(.015),tr);add(.12,wh+.4,.03,cx+ww/2+.12,cy,zi(.015),tr);add(ww+.4,.12,.03,cx,cy+wh/2+.2,zi(.015),tr);
+  add(ww+.34,.035,.1,cx,cy-wh/2-.1,zi(.05),tr);add(ww+.3,.12,.025,cx,cy-wh/2-.18,zi(.012),tr);
+  /* curtains on a brass rod */
+  const ct=tex(128,256,(x,W,H)=>{for(let i=0;i<W;i+=8){const g=x.createLinearGradient(i,0,i+8,0);g.addColorStop(0,"#26231f");g.addColorStop(.5,"#47413a");g.addColorStop(1,"#26231f");x.fillStyle=g;x.fillRect(i,0,8,H)}});
+  const cm=new THREE.MeshStandardMaterial({map:ct,roughness:.9});
+  [-1,1].forEach(k=>{add(.32,2.9,.07,cx+k*(ww/2+.24),1.55,zi(.2),cm);S3.add(mk(new THREE.SphereGeometry(.04,10,8),std(0xc8a45a,{metalness:.7,roughness:.35}),cx+k*(ww/2+.5),3.05,zi(.2)))});
+  const rod=mk(new THREE.CylinderGeometry(.016,.016,ww+1.0,10),std(0xc8a45a,{metalness:.7,roughness:.35}),cx,3.05,zi(.2));rod.rotation.z=Math.PI/2;S3.add(rod);
+  /* glass sheen, moonlight on the floor and a cool spill of light */
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(ww,wh),new THREE.MeshBasicMaterial({map:tex(256,256,(x,W,H)=>{const g=x.createLinearGradient(0,H,W,0);g.addColorStop(0,"rgba(255,255,255,0)");g.addColorStop(.45,"rgba(255,255,255,0)");g.addColorStop(.52,"rgba(190,225,255,.12)");g.addColorStop(.64,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}),transparent:true,depthWrite:false}));
+  gl.position.set(cx,cy,zi(.1));gl.rotation.y=ry;S3.add(gl);
+  pool(cx,zi(1.4),1.9,2.8,0xc8d2e4,.12);
+  const wl=new THREE.PointLight(0xc8d2e4,.45,5);wl.position.set(cx,cy,zi(1));S3.add(wl);
+  const leaf=[0x3f5a48,0x4c6a52,0x34483b],pot=std(0x2a2b2f,{roughness:.6});
+  const bush=(px,py,pz,k)=>{const g=new THREE.Group();g.position.set(px,py,pz);S3.add(g);g.add(mk(new THREE.CylinderGeometry(.16*k,.11*k,.3*k,18),pot,0,.15*k,0));
+    for(let i=0;i<9;i++){const a=i*2.1,r=.09*k*(1+i%3);g.add(mk(new THREE.SphereGeometry(.12*k,10,8),std(leaf[i%3],{roughness:.6}),Math.cos(a)*r,.38*k+(i%4)*.06,Math.sin(a)*r))}};
+}
+
+/* About room: a big TV with the About content, and a desk setup below it */
+let aboutTex=null;const phImg=new Image();phImg.onload=()=>aboutTex&&aboutTex.redraw();phImg.src=PHOTO;
+function drawAbout(x,W,H){
+  x.fillStyle="#111214";x.fillRect(0,0,W,H);
+  const gr=x.createRadialGradient(W*.16,H*.4,10,W*.16,H*.4,W*.45);gr.addColorStop(0,"rgba(217,160,102,.12)");gr.addColorStop(1,"rgba(17,18,20,0)");x.fillStyle=gr;x.fillRect(0,0,W,H);
+  x.fillStyle="rgba(255,255,255,.07)";x.fillRect(780,70,2,H-140);   /* hairline between portrait and text */
+  const cx=390,cy=285,r=205;
+  x.beginPath();x.arc(cx,cy,r+9,0,7);x.strokeStyle="#d4a86a";x.lineWidth=3;x.stroke();   /* fine brass ring, no rainbow */
+  x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();if(phImg.complete&&phImg.naturalWidth)x.drawImage(phImg,cx-r,cy-r,2*r,2*r);else{x.fillStyle="#1c1d20";x.fillRect(cx-r,cy-r,2*r,2*r)}x.restore();
+  txt(x,"Gil Shwartz",cx,572,78,"#efebe4");x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.textAlign="center";x.fillText("DEVOPS ENGINEER",cx,636);
+  x.font="500 30px "+FB;x.textAlign="left";
+  [["Docker","Elastic","BASH"],["Python","PowerShell","CI/CD"]].forEach((row,ri)=>{const ws=row.map(t=>x.measureText(t).width+44),tot=ws.reduce((a,b)=>a+b+14,-14);let bx=cx-tot/2;
+    row.forEach((t,k)=>{rr(x,bx,712+ri*70,ws[k],52,26);x.strokeStyle="rgba(255,255,255,.2)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.textBaseline="middle";x.fillText(t,bx+22,739+ri*70);bx+=ws[k]+14})});
+  const tx=860,tw=W-tx-100;x.textAlign="left";x.textBaseline="middle";
+  x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText("01  ·  ABOUT",tx,82);
+  x.font="400 50px "+FB;x.fillStyle="#cfcac2";let y=170;aboutP.forEach(t=>{y=wrapT(x,t,tx,y,tw,66)+18});
+}
+function buildAbout(s,z0){
+  const X=u=>s*(10.05-u),f=-s,Z=z0,W=6.2,H=2.3;
+  aboutTex=tex(2400,890,drawAbout);
+  const g=new THREE.Group();g.position.set(X(.1),2.22,Z);g.rotation.y=s===-1?Math.PI/2:-Math.PI/2;
+  g.add(mk(new B(W+.08,H+.08,.06),std(0x141518,{roughness:.45,metalness:.5})));
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:aboutTex}));sc.position.z=.032;g.add(sc);
+  g.add(mk(new B(1.4,.7,.06),std(0x18191c),0,0,-.07));
+  const halo=new THREE.Mesh(new THREE.PlaneGeometry(W+.8,H+.8),new THREE.MeshBasicMaterial({color:0xd9a066,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.z=-.085;g.add(halo);
+  g.add(mk(new THREE.SphereGeometry(.013,8,8),glow(0xd4a86a),W/2-.06,-(H/2+.03),.033));S3.add(g);
+  const wood=std(0x3f2e23,{roughness:.5}),dark=std(0x1c1d21,{roughness:.6,metalness:.3}),metal=std(0x2a2b2f,{roughness:.4,metalness:.7});
+  const add=(w,h,d,u,y,dz,m)=>{const o=mk(new B(w,h,d),m,X(u),y,Z+dz);S3.add(o);return o};
+  add(.85,.06,3.4,.62,.76,0,wood);
+  [[-1.65,.25],[-1.65,.98],[1.65,.25],[1.65,.98]].forEach(([dz,u])=>add(.06,.73,.06,u,.365,dz,metal));
+  add(.03,.5,3.2,.24,.45,0,dark);add(.7,.55,.6,.64,.42,1.15,dark);add(.4,.46,.2,.64,.25,-1.15,dark);add(.01,.03,.03,.845,.4,-1.15,glow(0xd4a86a));
+  add(.34,.02,.48,.7,.79,-.1,metal);add(.26,.004,.34,.72,.802,-.1,dark);
+  const ls=new THREE.Group();ls.position.set(X(.53),.8,Z-.1);ls.rotation.z=-s*.28;ls.add(mk(new B(.014,.3,.48),metal,0,.15,0));
+  const scr=mk(new THREE.PlaneGeometry(.44,.27),new THREE.MeshBasicMaterial({map:tex(320,196,(x,W2,H2)=>{x.fillStyle="#111214";x.fillRect(0,0,W2,H2);x.font="500 20px "+FM;x.textBaseline="top";x.fillStyle="#d4a86a";["$ kubectl get pods","$ terraform apply","✓ pipeline passed","$ _"].forEach((l,i)=>x.fillText(l,14,16+i*34))})}),f*.0085,.155,0);
+  scr.rotation.y=f===1?Math.PI/2:-Math.PI/2;ls.add(scr);S3.add(ls);
+  add(.28,.006,.24,.95,.793,.55,dark);add(.07,.03,.11,.95,.81,.55,metal);
+  S3.add(mk(new THREE.CylinderGeometry(.04,.036,.09,16),std(0xd9cfc0),X(.9),.835,Z-.8));
+  add(.2,.03,.28,.42,.805,.8,std(0x3a4048,{roughness:.8}));add(.19,.03,.27,.42,.835,.8,std(0x5a4034,{roughness:.8}));
+  const lamp=new THREE.Group();lamp.position.set(X(.4),.79,Z+1.35);S3.add(lamp);
+  lamp.add(mk(new THREE.CylinderGeometry(.07,.08,.02,20),metal,0,0,0),mk(new B(.012,.3,.012),metal,0,.16,0),mk(new THREE.CylinderGeometry(.03,.085,.1,18,1,true),std(0xe9dfcf,{side:THREE.DoubleSide}),0,.34,0),mk(new THREE.CircleGeometry(.075,18),glow(0xffe2a8),0,.289,0));lamp.children[3].rotation.x=Math.PI/2;
+  
+  const hp=new THREE.Group();hp.position.set(X(.42),.79,Z-1.35);S3.add(hp);
+  hp.add(mk(new THREE.CylinderGeometry(.05,.055,.015,16),metal,0,0,0),mk(new THREE.CylinderGeometry(.01,.01,.22,8),metal,0,.11,0));
+  const band=mk(new THREE.TorusGeometry(.085,.012,8,24,Math.PI),std(0x18191c),0,.2,0);band.rotation.y=Math.PI/2;hp.add(band);
+  [-1,1].forEach(k=>{const cup=mk(new THREE.CylinderGeometry(.04,.04,.03,16),std(0xd9cfc0),0,.2,k*.085);cup.rotation.x=Math.PI/2;hp.add(cup)});
+  const pl=new THREE.Group();pl.position.set(X(.85),.79,Z+.2);S3.add(pl);pl.add(mk(new THREE.CylinderGeometry(.07,.055,.12,16),std(0xd8d2c4),0,.06,0));
+  [[0,.2,0,.09],[.05,.17,.03,.07],[-.05,.18,-.03,.07]].forEach(([a,b,c2,r])=>pl.add(mk(new THREE.SphereGeometry(r,10,10),std(0x34493c,{roughness:.8}),a,b,c2)));
+  const ch=new THREE.Group();ch.position.set(X(1.7),0,Z+.1);S3.add(ch);const cm=std(0x232428,{roughness:.7});
+  ch.add(mk(new THREE.CylinderGeometry(.27,.27,.07,24),cm,0,.5,0),mk(new B(.06,.5,.44),cm,f*.27,.8,0),mk(new B(.062,.12,.3),std(0x3a3d45),f*.27,.92,0),mk(new THREE.CylinderGeometry(.03,.03,.4,12),metal,0,.27,0));
+  for(let k=0;k<5;k++){const a=k*Math.PI*2/5,b=mk(new B(.3,.03,.05),metal,Math.cos(a)*.15,.06,Math.sin(a)*.15);b.rotation.y=-a;ch.add(b)}
+  buildWindow(s,z0);buildLogoWall(s,z0,ABOUT_LOGOS,"#d9a066");rug(X(1.2),Z,0xd9a066);const l=new THREE.PointLight(0xffe2c4,.85,9);l.position.set(X(2.4),2.9,Z);S3.add(l);
+}
+/* Education room: a study with a teaching board, display books, framed course cards and a reading corner */
+const BKC=[0x2a2d33,0x3a3530,0x2f3a36,0x4a3430,0x5a4a32,0x24262a,0x3a4048,0x4a3b2d,0x343a3a,0x6b5a40];   /* muted cloth spines */
+let boardTex=null;
+function drawBoard(x,W,H){
+  let sd=5;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#202225");g.addColorStop(1,"#16171a");x.fillStyle=g;x.fillRect(0,0,W,H);   /* slate */
+  for(let i=0;i<9;i++){x.fillStyle="rgba(255,255,255,"+(.018+rnd()*.02)+")";x.beginPath();x.ellipse(rnd()*W,rnd()*H,120+rnd()*260,30+rnd()*60,rnd()*3,0,7);x.fill()}
+  for(let i=0;i<500;i++){x.fillStyle="rgba(255,255,255,"+(rnd()*.05)+")";x.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1)}
+  const CH="Caveat,'Segoe Print','Bradley Hand',cursive",wob=()=>(rnd()-.5)*3;
+  const line=(x1,y1,x2,y2,col,w)=>{x.strokeStyle=col;x.lineWidth=w||5;x.lineCap="round";x.beginPath();x.moveTo(x1,y1);for(let i=1;i<=8;i++)x.lineTo(x1+(x2-x1)*i/8+wob(),y1+(y2-y1)*i/8+wob());x.stroke()};
+  const rect=(a,b,w,h,col)=>{line(a,b,a+w,b,col);line(a+w,b,a+w,b+h,col);line(a+w,b+h,a,b+h,col);line(a,b+h,a,b,col)};
+  x.shadowColor="rgba(255,255,255,.35)";x.shadowBlur=3;x.textBaseline="middle";x.textAlign="left";
+  x.font="700 128px "+CH;x.fillStyle="#efe9dd";x.fillText("Education",70,100);
+  line(70,170,560,166,"#d4a86a",6);line(70,184,430,182,"#d4a86a",4);
+  x.strokeStyle="#efe9dd";x.lineWidth=5;x.beginPath();x.moveTo(690,70);x.lineTo(770,40);x.lineTo(850,70);x.lineTo(770,100);x.closePath();x.stroke();
+  x.beginPath();x.moveTo(720,86);x.lineTo(720,118);x.quadraticCurveTo(770,138,820,118);x.lineTo(820,86);x.stroke();line(850,70,850,120,"#d4a86a",5);
+  x.font="600 52px "+CH;x.fillStyle="#b9b2a6";x.fillText("DevOps and cyber, step by step",900,100);
+  const cols=[
+   {c:"#b4bcc6",y:"2017 – 2020",i:"INT",t:"Cybersecurity Practitioner",n:["graduated with distinction","Windows Server 2016 (2018)","MCSA (2017)"]},
+   {c:"#b3c2b6",y:"2021",i:"ITQ & Ministry of Innovation",t:"Cyber Security Hands-On Bootcamp",n:["Windows Server 2019","Cisco CCNA v7.0","Linux Essentials, CyberOps","IBM QRadar, Check Point R80"]},
+   {c:"#d9b47a",y:"2022",i:"SELA",t:"DevOps Bootcamp",n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]}];
+  cols.forEach((c,k)=>{const cx=70+k*600,cy=230,cw=540,ch=530;rect(cx,cy,cw,ch,c.c);
+    x.fillStyle=c.c;x.font="700 88px "+CH;x.fillText(c.y,cx+30,cy+70);
+    let fs=60;x.font="700 "+fs+"px "+CH;while(x.measureText(c.i).width>cw-60&&fs>34){fs-=2;x.font="700 "+fs+"px "+CH}
+    x.fillStyle="#efe9dd";x.fillText(c.i,cx+30,cy+150);
+    x.font="600 46px "+CH;x.fillStyle="#e3ddd2";let ln="",ly=cy+210;c.t.split(" ").forEach(w=>{const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>cw-60){x.fillText(ln,cx+30,ly);ly+=48;ln=w}else ln=t2});x.fillText(ln,cx+30,ly);
+    line(cx+30,ly+34,cx+cw-30,ly+32,c.c,3);
+    x.font="600 38px "+CH;x.fillStyle="#b9b2a6";c.n.forEach((t,j)=>x.fillText("- "+t,cx+30,ly+84+j*46));
+    if(k<2){const ax=cx+cw+6,ay=cy+ch/2;line(ax,ay,ax+46,ay,"#efe9dd",5);line(ax+28,ay-16,ax+46,ay,"#efe9dd",5);line(ax+28,ay+16,ax+46,ay,"#efe9dd",5)}});
+}
+function coverTex(t,sub,yr,col,acc){return tex(256,352,(x,W,H)=>{
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,col);g.addColorStop(1,"#0b0f1a");x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle=acc;x.lineWidth=3;x.strokeRect(14,14,W-28,H-28);x.lineWidth=1;x.strokeRect(22,22,W-44,H-44);
+  x.textAlign="center";x.textBaseline="middle";x.fillStyle=acc;x.font="500 15px "+FB;x.fillText(sub.toUpperCase(),W/2,48,W-60);x.fillRect(W/2-24,66,48,3);
+  let fs=40,L=[t];const ws=t.split(" ");
+  const fit=()=>{x.font="700 "+fs+"px "+FD;L=[];let ln="";ws.forEach(w=>{const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>W-64&&ln){L.push(ln);ln=w}else ln=t2});L.push(ln)};
+  fit();while((L.length>3||Math.max(...L.map(l=>x.measureText(l).width))>W-64)&&fs>20){fs-=2;fit()}
+  x.fillStyle="#f4efe3";L.forEach((l,k)=>x.fillText(l,W/2,H*.46+(k-(L.length-1)/2)*fs*1.2,W-64));
+  x.fillStyle=acc;x.beginPath();x.moveTo(W/2,H-86);x.lineTo(W/2+8,H-78);x.lineTo(W/2,H-70);x.lineTo(W/2-8,H-78);x.fill();
+  x.font="500 20px "+FB;x.fillText(yr,W/2,H-46)})}
+function buildEducation(s,z0){
+  const X=u=>s*(10.05-u),ry=s===-1?Math.PI/2:-Math.PI/2,wood=std(0x2f2620,{roughness:.6}),woodL=std(0x43372d,{roughness:.55}),brass=std(0xd4a86a,{metalness:.8,roughness:.32});   /* smoked oak, brass */
+  let sd=3;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  /* floor, rug, trim, ceiling lights */
+  const woodDraw=(x,W,H)=>{for(let r=0;r<8;r++){const y=r*64;x.fillStyle="hsl(28,13%,"+(14+rnd()*6)+"%)";x.fillRect(0,y,W,64);for(let k=0;k<3;k++){x.fillStyle="rgba(0,0,0,.18)";x.fillRect(rnd()*W,y,2,64)}
+    for(let k=0;k<14;k++){x.strokeStyle="rgba(255,230,200,"+(.02+rnd()*.035)+")";x.lineWidth=1;x.beginPath();x.moveTo(0,y+rnd()*64);x.lineTo(W,y+rnd()*64);x.stroke()}x.fillStyle="rgba(0,0,0,.35)";x.fillRect(0,y,W,2)}};
+  const fl2=new THREE.Mesh(new THREE.PlaneGeometry(6.96,6.96),new THREE.MeshStandardMaterial({map:tex(512,512,woodDraw),roughness:.6,metalness:.05}));fl2.rotation.x=-Math.PI/2;fl2.position.set(X(3.5),.012,z0);S3.add(fl2);
+  [[.05,.12,6.9,X(.03),3.5,z0],[6.9,.12,.05,X(3.5),3.5,z0-3.47],[6.9,.12,.05,X(3.5),3.5,z0+3.47]].forEach(a=>S3.add(mk(new B(a[0],a[1],a[2]),brass,a[3],a[4],a[5])));
+  [-1,1].forEach(k=>S3.add(mk(new B(6.9,.9,.03),std(0x1c1e20,{roughness:.8}),X(3.5),.45,z0+k*3.485),mk(new B(6.9,.03,.05),brass,X(3.5),.92,z0+k*3.47)));
+  const rg=(w,h,c,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),std(c,{roughness:.95}));m.rotation.x=-Math.PI/2;m.position.set(X(3.1),y,z0);S3.add(m)};rg(2.7,3.7,0x1a1a1c,.016);rg(2.56,3.56,0x29292b,.018);
+  [-.9,.9].forEach(k=>S3.add(mk(new B(.05,.015,5.2),glow(0xfff1e0),X(2.4+k),3.59,z0)));   /* two slim slot lights */
+  const wl=new THREE.PointLight(0xffe2b0,.8,9);wl.position.set(X(2.4),3.2,z0);S3.add(wl);pool(X(2.4),z0,5.2,5.2,0xffe6c0,.22);
+  /* teaching board on the back wall */
+  boardTex=tex(1840,800,drawBoard);if(document.fonts)["700 60px Caveat","600 40px Caveat"].forEach(f=>document.fonts.load(f).then(()=>boardTex.redraw()));
+  const bg=new THREE.Group();bg.position.set(X(.1),2.25,z0);bg.rotation.y=ry;S3.add(bg);
+  const fr=std(0x3a2a1f,{roughness:.5});
+  bg.add(mk(new B(4.8,.1,.1),fr,0,1.05,0),mk(new B(4.8,.1,.1),fr,0,-1.05,0),mk(new B(.1,2.2,.1),fr,-2.35,0,0),mk(new B(.1,2.2,.1),fr,2.35,0,0));
+  bg.add(mk(new THREE.PlaneGeometry(4.6,2),new THREE.MeshBasicMaterial({map:boardTex,color:0xe6e6e6}),0,0,.03));
+  bg.add(mk(new B(4.6,.05,.16),fr,0,-1.12,.07));
+  [[0xf4f1e6,-1.4],[0xd9b47a,-1.25],[0xb4bcc6,-1.1],[0xc9b9a8,-.95]].forEach(a=>{const c=mk(new THREE.CylinderGeometry(.009,.009,.1,8),std(a[0],{roughness:.9}),a[1],-1.077,.07);c.rotation.z=Math.PI/2;bg.add(c)});
+  bg.add(mk(new B(.2,.05,.08),std(0x2a2a2a,{roughness:.9}),1.3,-1.075,.07),mk(new B(.2,.025,.08),woodL,1.3,-1.04,.07));
+  /* credenza with the display books, globe and banker's lamp */
+  S3.add(mk(new B(.5,.7,3.9),wood,X(.3),.35,z0),mk(new B(.56,.04,3.96),woodL,X(.3),.72,z0));
+  [-1,0,1].forEach(k=>S3.add(mk(new B(.012,.24,1.1),std(0x3a2a20,{roughness:.5}),X(.56),.4,z0+k*1.3),mk(new B(.016,.025,.22),brass,X(.572),.46,z0+k*1.3)));
+  [["DevOps Bootcamp","SELA","2022","#1d2b4a"],["Cyber Security Hands-On Bootcamp","ITQ & Ministry of Innovation","2021","#1f4a3d"],["Cybersecurity Practitioner","INT","2019 – 2020","#5a1f2e"],["Windows Server 2016","INT","2018","#2f3b4f"],["MCSA","INT","2017","#8a6a24"],["Cisco CCNA v7.0","Networking","2021","#24364f"]].forEach((b,i)=>{
+    const g=new THREE.Group();g.position.set(X(.3),.95,z0+(i-2.5)*.55);g.rotation.y=ry;
+    const cov=new THREE.MeshBasicMaterial({map:coverTex(b[0],b[1],b[2],b[3],"#d9b66a")}),side=std(parseInt(b[3].slice(1),16),{roughness:.7}),pg=std(0xe9e2d0,{roughness:.9});
+    const bk=new THREE.Mesh(new THREE.BoxGeometry(.3,.42,.045),[pg,side,pg,pg,cov,side]);bk.rotation.x=-.14;g.add(bk);S3.add(g)});
+  const gt=tex(256,128,(x,W,H)=>{x.fillStyle="#2a3440";x.fillRect(0,0,W,H);x.fillStyle="#6a6450";for(let i=0;i<9;i++){x.beginPath();x.ellipse(rnd()*W,20+rnd()*(H-40),14+rnd()*28,8+rnd()*14,rnd()*3,0,7);x.fill()}});
+  const gb=new THREE.Group();gb.position.set(X(.3),.74,z0+1.78);S3.add(gb);
+  gb.add(mk(new THREE.CylinderGeometry(.07,.08,.02,20),brass,0,.01,0),mk(new THREE.SphereGeometry(.13,24,16),new THREE.MeshStandardMaterial({map:gt,roughness:.5}),0,.25,0));
+  const ga=mk(new THREE.TorusGeometry(.15,.008,8,30,Math.PI),brass,0,.23,0);ga.rotation.z=Math.PI/2-.2;gb.add(ga);
+  const bl=new THREE.Group();bl.position.set(X(.3),.74,z0-1.78);S3.add(bl);
+  bl.add(mk(new THREE.CylinderGeometry(.07,.08,.03,20),brass,0,.015,0),mk(new THREE.CylinderGeometry(.012,.012,.26,8),brass,0,.15,0),mk(new THREE.SphereGeometry(.11,16,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x2e3b33,roughness:.4,side:THREE.DoubleSide}),0,.3,0),mk(new THREE.SphereGeometry(.03,10,8),glow(0xfff0b0),0,.29,0));
+  /* bookcases either side of the board */
+  const bookcase=(z)=>{const g=new THREE.Group();g.position.set(X(.2),0,z);g.rotation.y=ry;S3.add(g);const wd=std(0x3b2a20,{roughness:.6});
+    g.add(mk(new B(.04,2.6,.34),wd,-.5,1.3,0),mk(new B(.04,2.6,.34),wd,.5,1.3,0),mk(new B(1.04,2.6,.015),std(0x1a1410,{roughness:.9}),0,1.3,-.17));
+    [.06,.68,1.3,1.92,2.54].forEach((y,si)=>{g.add(mk(new B(1.04,.035,.34),wd,0,y,0));if(si>3)return;let px=-.46;const lim=si===1?.1:.44;
+      while(px<lim){const w=.05+rnd()*.05,h=.24+rnd()*.17,c=BKC[(rnd()*BKC.length)|0];g.add(mk(new B(w,h,.24),std(c,{roughness:.75}),px+w/2,y+.0175+h/2,0),mk(new B(w+.002,.012,.242),brass,px+w/2,y+.0175+h*.8,0));px+=w+.004}
+      if(si===1){g.add(mk(new THREE.CylinderGeometry(.08,.06,.14,16),std(0xd8d2c4,{roughness:.7}),.3,y+.09,0));for(let i=0;i<4;i++)g.add(mk(new THREE.SphereGeometry(.06,10,8),std(0x4c6a52,{roughness:.7}),.3+Math.cos(i*1.6)*.03,y+.2+(i%2)*.04,Math.sin(i*1.6)*.03))}})};
+  bookcase(z0-2.85);bookcase(z0+2.85);
+  /* framed course cards on the side walls, and a clock */
+  const cardTex=(i,c,y,n)=>tex(512,384,(x,W,H)=>{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#f6f1e4");g.addColorStop(1,"#e8dfca");x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.strokeStyle="#b08d3c";x.lineWidth=8;x.strokeRect(12,12,W-24,H-24);x.lineWidth=2;x.strokeRect(26,26,W-52,H-52);
+    x.textAlign="center";x.textBaseline="middle";x.fillStyle="#6b5b34";x.font="600 24px "+FB;x.fillText(i.toUpperCase(),W/2,72,W-90);x.fillStyle="#b08d3c";x.fillRect(W/2-40,98,80,3);
+    let fs=46,L=[c];const ws=c.split(" ");if(ws.length>1&&c.length>16){const m=Math.ceil(ws.length/2);L=[ws.slice(0,m).join(" "),ws.slice(m).join(" ")]}
+    x.font="700 "+fs+"px "+FD;while(Math.max(...L.map(l=>x.measureText(l).width))>W-100&&fs>24){fs-=2;x.font="700 "+fs+"px "+FD}
+    x.fillStyle="#1d2a3a";L.forEach((l,k)=>x.fillText(l,W/2,190+(k-(L.length-1)/2)*fs*1.15,W-100));
+    x.font="500 28px "+FB;x.fillStyle="#6b5b34";x.fillText(y,W/2,292);if(n){x.font="italic 500 22px "+FB;x.fillText(n,W/2,326,W-100)}
+    x.fillStyle="#b08d3c";x.beginPath();x.arc(W-86,H-82,30,0,7);x.fill();x.fillStyle="#f6f1e4";x.beginPath();x.arc(W-86,H-82,22,0,7);x.fill();x.fillStyle="#b08d3c";x.font="700 26px "+FD;x.fillText("★",W-86,H-80)});
+  const hangCard=(zw,dIn,u,y,map,w,h)=>{S3.add(mk(new B(w+.08,h+.08,.03),std(0x2a1f18,{roughness:.5}),X(u),y,zw+dIn*.015),mk(new B(.4,.02,.06),glow(0xffd9a0),X(u),y+h/2+.1,zw+dIn*.04));
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color:0xd8d8d8}));pl.position.set(X(u),y,zw+dIn*.034);pl.rotation.y=dIn===1?0:Math.PI;S3.add(pl)};
+  const EC=[["SELA","DevOps Bootcamp","2022",""],["ITQ & Ministry of Innovation","Cyber Security Hands-On Bootcamp","2021",""],["INT","Cybersecurity Practitioner","2019 – 2020","Graduated with distinction"],["INT","Windows Server 2016","2018",""],["INT","MCSA","2017",""]];
+  EC.slice(0,3).forEach((e,i)=>hangCard(z0-3.5,1,1.09+i*.62,1.85,cardTex(e[0],e[1],e[2],e[3]),.54,.405));
+  EC.slice(3).forEach((e,i)=>hangCard(z0+3.5,-1,1.09+i*.62,1.85,cardTex(e[0],e[1],e[2],e[3]),.54,.405));
+  const ck=tex(256,256,(x,W,H)=>{x.fillStyle="#f3ecdc";x.beginPath();x.arc(128,128,124,0,7);x.fill();x.strokeStyle="#1d2a3a";x.fillStyle="#1d2a3a";for(let i=0;i<12;i++){const a=i*Math.PI/6;x.lineWidth=i%3?3:6;x.beginPath();x.moveTo(128+Math.sin(a)*100,128-Math.cos(a)*100);x.lineTo(128+Math.sin(a)*114,128-Math.cos(a)*114);x.stroke()}
+    x.lineCap="round";x.lineWidth=9;x.beginPath();x.moveTo(128,128);x.lineTo(128+Math.sin(-1.05)*60,128-Math.cos(-1.05)*60);x.stroke();x.lineWidth=6;x.beginPath();x.moveTo(128,128);x.lineTo(128+Math.sin(1.05)*88,128-Math.cos(1.05)*88);x.stroke();x.beginPath();x.arc(128,128,8,0,7);x.fill()});
+  const cm=new THREE.Mesh(new THREE.CircleGeometry(.25,40),new THREE.MeshBasicMaterial({map:ck,color:0xd8d8d8}));cm.position.set(X(2.33),1.85,z0+3.5-.036);cm.rotation.y=Math.PI;S3.add(cm);
+  const cr=mk(new THREE.TorusGeometry(.26,.022,8,40),brass,X(2.33),1.85,z0+3.5-.025);S3.add(cr);
+  /* reading corner: armchair, floor lamp and plants */
+  const ch=new THREE.Group();ch.position.set(X(2),0,z0-2.5);S3.add(ch);const lt=std(0x3f2b20,{roughness:.6});   /* dark cognac leather */
+  ch.add(mk(new B(.75,.2,.75),lt,0,.34,0),mk(new B(.75,.55,.14),lt,0,.7,-.3),mk(new B(.12,.32,.75),lt,-.32,.5,0),mk(new B(.12,.32,.75),lt,.32,.5,0),mk(new B(.62,.1,.6),std(0x4a3426,{roughness:.6}),0,.5,.02));
+  [[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].forEach(a=>ch.add(mk(new THREE.CylinderGeometry(.025,.02,.2,8),wood,a[0],.1,a[1])));
+  const lx=X(2.0),lz=z0-1.65;
+  S3.add(mk(new THREE.CylinderGeometry(.22,.22,.03,24),woodL,lx,.55,lz),mk(new THREE.CylinderGeometry(.03,.03,.52,10),wood,lx,.28,lz),mk(new THREE.CylinderGeometry(.16,.18,.03,24),wood,lx,.02,lz));
+  S3.add(mk(new THREE.CylinderGeometry(.05,.06,.02,16),brass,lx,.575,lz),mk(new THREE.CylinderGeometry(.01,.01,.24,8),brass,lx,.7,lz),mk(new THREE.CylinderGeometry(.11,.14,.15,20,1,true),new THREE.MeshBasicMaterial({color:0xffe3b0,side:THREE.DoubleSide,transparent:true,opacity:.85}),lx,.88,lz));pool(lx,lz,2.2,2.2,0xffd7a0,.2);
+  const potp=(px,pz,k)=>{const g=new THREE.Group();g.position.set(px,0,pz);S3.add(g);g.add(mk(new THREE.CylinderGeometry(.2*k,.15*k,.34*k,20),std(0x2a2b2f,{roughness:.6}),0,.17*k,0));
+    for(let i=0;i<14;i++){const a=i*2.39,r=.06+((i*29)%10)/60*k,h=.5*k+((i*17)%10)/10*.9*k,lf=mk(new THREE.SphereGeometry(.15*k,10,8),std([0x2c3f33,0x364c3e,0x26362c][i%3],{roughness:.75}),Math.cos(a)*r,h,Math.sin(a)*r);lf.scale.set(1,.4,1.4);lf.rotation.set(Math.sin(a)*.6,a,Math.cos(a)*.5);g.add(lf)}};
+  potp(X(1.3),z0+3.05,1.2);
+}
+/* Skills room dressing: a smoked-oak slat wall behind the dial with a hidden grazing light, the heading set on the wall above it,
+   and a walnut shelf with a framed line-art print on the visible side wall. s: +1 room on the right of the old hallway, -1 on the left. */
+function skillsRoom(s,z0){
+  const BX=s*10.05,ry=s===1?-Math.PI/2:Math.PI/2,inX=v=>s*(10.05-v),oak=std(0x2b2119,{roughness:.62,metalness:.05});
+  /* slats: one instanced mesh, 48 vertical battens */
+  const n=48,sl=new THREE.InstancedMesh(new B(.05,2.72,.07),oak,n),m4=new THREE.Matrix4();
+  for(let i=0;i<n;i++){m4.makeTranslation(inX(.06),.14+1.36,z0-3.29+i*.14);sl.setMatrixAt(i,m4)}S3.add(sl);
+  box(.02,2.8,6.92,inX(.02),1.5,z0,std(0x0d0e10,{roughness:1}));                                         /* dark backing between the slats */
+  box(.2,.04,6.96,inX(.1),2.9,z0,std(0x141518,{roughness:.8}));box(.03,.012,6.8,inX(.17),2.875,z0,glow(0xffe3c2));   /* cap ledge hiding a warm strip */
+  box(.04,.03,6.96,inX(.09),.015,z0,new THREE.MeshBasicMaterial({color:0x060708}));                    /* shadow gap at the floor */
+  const wash=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.72),new THREE.MeshBasicMaterial({map:tex(8,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(255,227,194,.55)");g.addColorStop(.35,"rgba(255,227,194,.12)");g.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.6}));
+  wash.position.set(inX(.1),1.5,z0);wash.rotation.y=ry;S3.add(wash);
+  /* heading set onto the plaster band above the slats, left-aligned with the wall's visible left end */
+  const por=innerWidth<innerHeight,sub=skills.length+" AREAS  ·  THE TOOLKIT";   /* portrait phones: centred over the dial, clear of the back button */
+  const hd=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.56),new THREE.MeshBasicMaterial({map:tex(1088,180,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="left";
+    const f1="600 "+Math.round(H*.56)+"px "+FD,f2="500 "+Math.round(H*.15)+"px "+FM;x.font=f1;const w=x.measureText("Skills").width;x.font=f2;const x0=por?(W-(w+34+x.measureText(sub).width))/2:4;
+    x.font=f1;x.fillStyle="#efebe4";x.fillText("Skills",x0,H*.62);x.font=f2;x.fillStyle="#d4a86a";x.fillText(sub,x0+w+34,H*.6)}),transparent:true,depthWrite:false}));
+  hd.position.set(inX(.012),3.26,por?z0:z0-s*1.6);hd.rotation.y=ry;if(!por)S3.add(hd);   /* portrait phones: the panel title below does this job; the wall band sits under the HUD */
+  /* side wall on the view's left: a walnut shelf with a few objects, and a framed print above it */
+  const LZ0=z0-s*3.5,iz=v=>LZ0+s*v,ryw=s===1?0:Math.PI,walnut=std(0x3f2e23,{roughness:.5}),brass=std(0xd4a86a,{metalness:.85,roughness:.3});
+  S3.add(mk(new B(1.5,.045,.26),walnut,s*9.05,1.5,iz(.13)),mk(new B(.04,.06,.2),std(0x141518),s*8.4,1.45,iz(.11)),mk(new B(.04,.06,.2),std(0x141518),s*9.7,1.45,iz(.11)));
+  [[8.55,.32,0x3a3d45],[8.62,.29,0x4a4036],[8.69,.34,0x2f3a3a],[8.76,.27,0x5a4a3a]].forEach(([x,h,c])=>S3.add(mk(new B(.055,h,.2),std(c,{roughness:.85}),s*x,1.5+.023+h/2,iz(.13))));
+  S3.add(mk(new THREE.SphereGeometry(.07,24,16),brass,s*9.15,1.595,iz(.13)),mk(new THREE.CylinderGeometry(.05,.07,.04,24),std(0x141518,{roughness:.6}),s*9.15,1.54,iz(.13)),
+    mk(new THREE.CylinderGeometry(.045,.06,.2,20),std(0xd9cfc0,{roughness:.7}),s*9.55,1.623,iz(.13)));
+  box(1.0,1.26,.03,s*9.05,2.5,iz(.015),std(0x0b0d10,{metalness:.6,roughness:.4}));
+  const pt=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.16),new THREE.MeshBasicMaterial({map:tex(300,386,(x,W,H)=>{x.fillStyle="#17181b";x.fillRect(0,0,W,H);x.strokeStyle="rgba(212,168,106,.85)";x.lineWidth=2;
+    for(let i=0;i<7;i++){x.globalAlpha=.25+i*.1;x.beginPath();x.arc(W/2,H*.56,22+i*15,Math.PI*(1.05+i*.05),Math.PI*(1.95-i*.03));x.stroke()}
+    x.globalAlpha=1;x.fillStyle="#d4a86a";x.beginPath();x.arc(W/2,H*.56,5,0,7);x.fill();x.fillStyle="#94908a";x.font="500 11px "+FM;x.textAlign="center";x.fillText("RANGE  ·  STUDY Nº 3",W/2,H*.88)})}));
+  pt.position.set(s*9.05,2.5,iz(.032));pt.rotation.y=ryw;S3.add(pt);
+  box(.5,.02,.05,s*9.05,3.16,iz(.04),glow(0xffd9a0));                                                         /* picture light */
+  /* projector: the hovered skill is projected onto the free stretch of this side wall, between the camera and the print
+     (the print and shelf stay where they are). Additive blending makes it read as light on the wall. Desktop/landscape only:
+     on portrait phones this wall is out of view, so the floating card is used instead (see fx). */
+  const PW=1.5,PH=.84,PX=s*7.6,PY=2.2,PZ=iz(.02),pcv=document.createElement("canvas");pcv.width=1024;pcv.height=576;
+  chart.pctx=pcv.getContext("2d");chart.pt=new THREE.CanvasTexture(pcv);chart.pt.anisotropy=R.capabilities.getMaxAnisotropy();
+  const proj=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:chart.pt,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  proj.position.set(PX,PY,PZ);proj.rotation.y=ryw;S3.add(proj);chart.proj=proj;chart.pw={s,PW,PH,PY,PZ};
+  const L=new THREE.Vector3(s*7.1,3.32,z0+s*.4);                                                                 /* lens, under the ceiling */
+  const pj=new THREE.Group();pj.position.copy(L);pj.lookAt(PX,PY,PZ);S3.add(pj);chart.pj=pj;chart.lens=L;
+  pj.add(mk(new B(.34,.13,.3),std(0x1a1b1f,{roughness:.6,metalness:.3}),0,0,-.12),mk(new THREE.CylinderGeometry(.045,.05,.06,24),std(0x0c0d0f,{roughness:.3,metalness:.6}),0,0,.04));
+  pj.children[1].rotation.x=Math.PI/2;
+  pj.add(mk(new THREE.CircleGeometry(.036,24),new THREE.MeshBasicMaterial({color:0xffe9cc}),0,0,.071));
+  box(.02,3.6-3.39,.02,L.x,3.39+(3.6-3.39)/2,L.z-s*.12,std(0x141518,{metalness:.5,roughness:.4}));           /* ceiling rod */
+  /* the beam: a faint pyramid of light from the lens to the image corners */
+  const cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>new THREE.Vector3(PX+u*PW/2,PY+v*PH/2,PZ)),bp=[];
+  for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];bp.push(L.x,L.y,L.z,a.x,a.y,a.z,b.x,b.y,b.z)}
+  const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));
+  chart.beam=new THREE.Mesh(bg,new THREE.MeshBasicMaterial({color:0xffe3c2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));S3.add(chart.beam);
+  drawProj(-1);   /* placed by placeProj(), which size() runs at start-up and on resize */
+}
+/* slide the projected image toward the viewer: its near edge sits just inside the left edge of the screen (how much of this
+   side wall is visible depends on the screen's shape), but never past its original spot next to the print. Runs on resize. */
+function placeProj(){const P=chart.pw;if(!P)return;const s=P.s,a=innerWidth/innerHeight,th=Math.tan((innerWidth<innerHeight?82:70)*Math.PI/360);
+  const lat=Math.abs(P.PZ-stops[rooms.skills.idx]),xVis=Math.abs(camX("skills"))+lat/(th*a);   /* first x on the wall that is on screen */
+  const ax=Math.max(5.4,Math.min(7.6,xVis+.14+P.PW/2)),PX=s*ax;chart.proj.position.x=PX;chart.pj.lookAt(PX,P.PY,P.PZ);
+  const L=chart.lens,cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>[PX+u*P.PW/2,P.PY+v*P.PH/2,P.PZ]),pos=chart.beam.geometry.attributes.position;
+  for(let i=0;i<4;i++){const c=cs[i],d=cs[(i+1)%4];pos.setXYZ(i*3,L.x,L.y,L.z);pos.setXYZ(i*3+1,c[0],c[1],c[2]);pos.setXYZ(i*3+2,d[0],d[1],d[2])}
+  pos.needsUpdate=true;chart.beam.geometry.computeBoundingSphere()}
+/* the projected "slide": a soft lit field, then the skill (or an idle prompt) set large enough to read at the wall's angle */
+function drawProj(i){const x=chart.pctx,W=1024,H=576;if(!x)return;x.clearRect(0,0,W,H);
+  const g=x.createRadialGradient(W/2,H/2,60,W/2,H/2,W*.62);g.addColorStop(0,"rgba(255,238,214,.085)");g.addColorStop(1,"rgba(255,238,214,.02)");x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.textAlign="left";x.textBaseline="alphabetic";const N=String(skills.length).padStart(2,"0");
+  if(i>=0){const n=skills[i][0],d=skills[i][1];
+    x.font="500 34px "+FM;x.fillStyle="#d4a86a";x.fillText("SKILL  "+String(i+1).padStart(2,"0")+" / "+N,84,130);
+    x.fillStyle="#"+skCol(i).clone().lerp(new THREE.Color(0xffffff),.35).getHexString();x.fillRect(84,168,8,236);
+    let fs=118;x.font="600 "+fs+"px "+FD;while(x.measureText(n).width>W-200&&fs>60){fs-=4;x.font="600 "+fs+"px "+FD}
+    x.fillStyle="#f4efe7";x.fillText(n,124,272);
+    x.font="400 44px "+FB;x.fillStyle="rgba(236,232,225,.82)";
+    const ws=d.split(" ");let ln="",y=352;for(const w of ws){const t=ln?ln+" "+w:w;if(x.measureText(t).width>W-220){x.fillText(ln,124,y);y+=58;ln=w}else ln=t}x.fillText(ln,124,y)}
+  else{x.font="500 34px "+FM;x.fillStyle="#d4a86a";x.fillText("SKILLS  ·  "+N+" AREAS",84,130);
+    x.font="600 96px "+FD;x.fillStyle="rgba(244,239,231,.8)";x.fillText("Hover a skill",84,262);
+    x.font="400 42px "+FB;x.fillStyle="rgba(236,232,225,.55)";x.fillText("Its tools are projected here.",84,340)}
+  chart.pt.needsUpdate=true}
+function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
+  if(id==="about"){buildAbout(rooms[id].side==="L"?-1:1,stops[rooms[id].idx]);return}
+  if(id==="skills"){const s=rooms[id].side==="L"?-1:1;buildChart(g,s);skillsRoom(s,stops[rooms[id].idx]);
+    g.add(mk(new THREE.CylinderGeometry(.06,.08,1.12,24),std(0x16171a,{roughness:.55,metalness:.35}),0,.56,0),mk(new THREE.CylinderGeometry(.4,.44,.05,48),std(0x141518,{roughness:.7}),0,.025,0),
+      mk(new THREE.CylinderGeometry(.445,.445,.006,64),new THREE.MeshBasicMaterial({color:0xd4a86a,transparent:true,opacity:.45}),0,.052,0))}   /* slim pedestal under the dial */
+  if(id==="projects"){const s=rooms[id].side==="L"?-1:1,z0=stops[rooms[id].idx];
+    /* a long walnut bench with a graphite cushion, a warm grazing strip over the screens and a shadow gap below */
+    S3.add(mk(new B(.62,.38,3.6),std(0x3f2e23,{roughness:.5}),s*7.2,.21,z0),mk(new B(.56,.07,3.5),std(0x26272b,{roughness:.95}),s*7.2,.435,z0),mk(new B(.5,.02,3.4),std(0x0c0d0f,{roughness:1}),s*7.2,.01,z0),
+      mk(new B(.03,.02,6.6),glow(0xffe3c2),s*10.0,3.32,z0),mk(new B(.03,.04,6.9),new THREE.MeshBasicMaterial({color:0x060708}),s*10.0,.02,z0));
+    buildTVs(s,z0);buildLogoWall(s,z0,PROJ_LOGOS,"#d4a86a");rug(s*7.4,z0,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,9);l.position.set(s*7.4,2.8,z0);S3.add(l);return}
+  if(id==="education"){buildEducation(rooms[id].side==="L"?-1:1,stops[rooms[id].idx]);return}
+  if(id==="contact"){
+    /* a stone plinth with two slowly turning brass rings around a warm core, and "Let's talk." set onto the back wall */
+    const brass=std(0xd4a86a,{metalness:.85,roughness:.3}),stone=std(0x1b1c1f,{roughness:.9});
+    g.add(mk(new B(.9,.95,.9),stone,0,.475,0),mk(new B(.96,.03,.96),std(0x2a2b2f,{roughness:.6}),0,.965,0),mk(new B(.92,.012,.92),glow(0xffe3c2),0,.012,0));
+    const r1=mk(new THREE.TorusGeometry(.62,.016,12,160),brass,0,1.75,0),r2=mk(new THREE.TorusGeometry(.48,.012,12,140),brass,0,1.75,0);r2.rotation.x=Math.PI/2;
+    const core=mk(new THREE.SphereGeometry(.1,32,24),glow(0xffe3c2),0,1.75,0),coreH=new THREE.Sprite(new THREE.SpriteMaterial({map:poolT,color:0xffd8a8,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+    coreH.scale.set(1.1,1.1,1);coreH.position.set(0,1.75,0);g.add(r1,r2,core,coreH);
+    if(!calm)anim.push(t=>{r1.rotation.y=t*.32;r1.rotation.x=Math.sin(t*.21)*.25;r2.rotation.z=t*.27;coreH.material.opacity=.5+Math.sin(t*1.4)*.08});
+    const wt=new THREE.Mesh(new THREE.PlaneGeometry(3,.93),new THREE.MeshBasicMaterial({map:tex(768,238,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="left";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText("Let’s talk.",6,H*.6);
+      c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.085)+"px "+FM;c2.fillText("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN",10,H*.86)}),transparent:true,depthWrite:false}));
+    wt.position.set(x+2.55,2.62,-38.5);S3.add(wt)}   /* right of the centrepiece, clear of the rings and the side panel */
+  place(g,x,z);rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
+Object.entries(rooms).forEach(([id,r])=>{
+  if(id==="contact"){shell(0,-34.55,8,8,r.c);centerpiece(id,-1.8,-36.8);return}
+  const s=r.side==="L"?-1:1,z=stops[r.idx];shell(s*6.55,z,7,7,r.c,r.wall,id==="skills"?(innerWidth<innerHeight?null:s*1.7):0);   /* skills on portrait phones: no ceiling slot (it would cross the HUD) */
+  /* the skills dial stands nearer the camera and clear of the walls; on portrait phones it sits on the camera axis (the panel is below it, not beside it) */
+  const sk=id==="skills",off=sk?(innerWidth<innerHeight?0:1.3):1.6;
+  centerpiece(id,s*(sk?7.5:8.6),z+(s===-1?off:-off))});
+
+/* ---------- lobby: one large wall with a door for every room ---------- */
+/* Dark architectural: graphite wall, polished concrete floor with real reflections, slim doors with warm light at the seams.
+   The rooms stay where they were built; a door here leads to its room through a short fade. */
+const ORDER=["about","skills","projects","education","contact"],LZ=30,DSP=3.4,LW=26,LH=7,DW=1.4,DH=3,ldoors={},WARM=0xffe3c2,ACC="#d4a86a";let refl=null;
+const DX=ORDER.map((_,i)=>(i-(ORDER.length-1)/2)*DSP);   /* door centres along the wall, left to right */
+/* text set straight onto the wall: a transparent canvas label, no backing board */
+function label(w,h,draw){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(Math.round(w*256),Math.round(h*256),draw),transparent:true,depthWrite:false}))}
+const spaced=(x,t,cx,y,gap)=>{const ch=[...t],ws=ch.map(c=>x.measureText(c).width),tw=ws.reduce((a,b)=>a+b,0)+gap*(ch.length-1);let px=cx-tw/2;x.textAlign="left";ch.forEach((c,i)=>{x.fillText(c,px,y);px+=ws[i]+gap})};
+const LX={slots:[]};   /* lobby: handles the intro, ambient effects and exploration marks animate (see lobbyFx) */
+/* a free quad from four corners (near-left, near-right, far-left, far-right); v runs 1 at the near edge to 0 at the far edge */
+function quad(a,b,c,d,m){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute([...a,...b,...c,...d],3));g.setAttribute("uv",new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();const o=new THREE.Mesh(g,m);S3.add(o);return o}
+/* light blade texture: bright at the doorway, fading outward, with soft side edges */
+const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(255,227,194,1)");g.addColorStop(.3,"rgba(255,227,194,.4)");g.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+  const e=x.createLinearGradient(0,0,W,0);e.addColorStop(0,"rgba(0,0,0,1)");e.addColorStop(.3,"rgba(0,0,0,0)");e.addColorStop(.7,"rgba(0,0,0,0)");e.addColorStop(1,"rgba(0,0,0,1)");x.globalCompositeOperation="destination-out";x.fillStyle=e;x.fillRect(0,0,W,H);x.globalCompositeOperation="source-over"});
+(function(){
+  /* door leaf face: smoked oak in fine vertical flutes (each flute lit on one edge, shadowed on the other) with a faint grain */
+  const fluteT=tex(256,512,(x,W,H)=>{x.fillStyle="#1b1a19";x.fillRect(0,0,W,H);const n=16,fw=W/n;
+    for(let i=0;i<n;i++){const g=x.createLinearGradient(i*fw,0,(i+1)*fw,0);g.addColorStop(0,"rgba(255,236,210,.075)");g.addColorStop(.18,"rgba(255,236,210,.02)");g.addColorStop(.8,"rgba(0,0,0,.12)");g.addColorStop(1,"rgba(0,0,0,.42)");x.fillStyle=g;x.fillRect(i*fw,0,fw,H)}
+    let sd=29;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+    for(let i=0;i<900;i++){x.fillStyle=`rgba(${rnd()<.5?"255,240,220":"0,0,0"},${(rnd()*.05).toFixed(3)})`;x.fillRect(rnd()*W,rnd()*H,1,2+rnd()*26)}   /* grain streaks */
+    const v=x.createLinearGradient(0,0,0,H);v.addColorStop(0,"rgba(0,0,0,.28)");v.addColorStop(.12,"rgba(0,0,0,0)");v.addColorStop(.85,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.35)");x.fillStyle=v;x.fillRect(0,0,W,H)});
+  const wallM=std(0x1d1f24,{roughness:.94}),leafM=std(0xffffff,{map:fluteT,roughness:.62,metalness:.08}),edgeM=std(0x101113,{roughness:.5,metalness:.3}),
+    brass=std(0xb48f5a,{metalness:.85,roughness:.34}),steel=std(0xcfc8bd,{metalness:.9,roughness:.28}),shadow=new THREE.MeshBasicMaterial({color:0x060708});
+  /* soft inner shadow at the head and sides of each reveal, so the doorway reads as recessed */
+  const revG=(vert)=>tex(64,64,(x,W,H)=>{const g=vert?x.createLinearGradient(0,0,0,H):x.createLinearGradient(W,0,0,0);g.addColorStop(0,"rgba(0,0,0,.6)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H)});
+  const revM=(vert)=>new THREE.MeshBasicMaterial({map:revG(vert),transparent:true,depthWrite:false,side:THREE.DoubleSide}),revHM=revM(true),revJM=revM(false);   /* darkest at the back, by the leaf */
+  box(LW,LH,16,0,LH/2,LZ+6,std(0x17181c,{side:THREE.BackSide,roughness:.95}));   /* side walls, back wall and ceiling */
+  /* floor: a mirror under a semi-transparent concrete slab, which reads as polished concrete with soft reflections */
+  const conc=tex(512,512,(x,W,H)=>{x.fillStyle="#2a2a2d";x.fillRect(0,0,W,H);let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+    for(let i=0;i<70;i++){const cx=rnd()*W,cy=rnd()*H,r=30+rnd()*130,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,i%2?"rgba(255,255,255,.035)":"rgba(0,0,0,.08)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+    for(let i=0;i<5000;i++){x.fillStyle=i%3?`rgba(0,0,0,${(rnd()*.14).toFixed(3)})`:`rgba(255,255,255,${(rnd()*.06).toFixed(3)})`;x.fillRect(rnd()*W,rnd()*H,1,1)}
+    x.fillStyle="rgba(0,0,0,.6)";x.fillRect(0,0,W,2);x.fillRect(0,0,2,H)});   /* slab joints */
+  conc.wrapS=conc.wrapT=THREE.RepeatWrapping;conc.repeat.set(LW/3.2,16/3.2);
+  const pr=R.getPixelRatio();
+  refl=new Reflector(new THREE.PlaneGeometry(LW,16),{textureWidth:Math.round(innerWidth*pr*.5),textureHeight:Math.round(innerHeight*pr*.5),color:0x8c8c8c,clipBias:.003});
+  refl.rotation.x=-Math.PI/2;refl.position.set(0,.002,LZ+6);S3.add(refl);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(LW,16),std(0xffffff,{map:conc,roughness:.6,metalness:.05,transparent:true,opacity:.8}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.006,LZ+6);S3.add(fl);
+  /* the wall: piers between the doorways, a lintel over each, a shadow gap at the floor */
+  const edges=[-LW/2];DX.forEach(x=>edges.push(x-DW/2,x+DW/2));edges.push(LW/2);
+  for(let i=0;i<edges.length;i+=2){const a=edges[i],b=edges[i+1],w=b-a,c=(a+b)/2;box(w,DH,.4,c,DH/2,LZ,wallM);box(w,.045,.02,c,.022,LZ+.205,shadow)}
+  box(LW,LH-DH,.4,0,DH+(LH-DH)/2,LZ,wallM);   /* one unbroken band above the doors, so no joints cross the name */
+  /* a hidden ceiling slot washes the wall with warm light from above */
+  box(LW,.24,.7,0,LH-.12,LZ+.55,std(0x111215,{roughness:.9}));LX.cove=box(LW,.012,.02,0,LH-.25,LZ+.88,glow(WARM));
+  const wash=new THREE.Mesh(new THREE.PlaneGeometry(LW,LH-.24),new THREE.MeshBasicMaterial({map:tex(8,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(255,227,194,.6)");g.addColorStop(.3,"rgba(255,227,194,.18)");g.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.55}));
+  wash.position.set(0,(LH-.24)/2,LZ+.205);S3.add(wash);LX.wash=wash;
+  /* name, set into the wall above the doors */
+  const nm=label(9,2.1,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="center";x.fillStyle="#efebe4";x.font="600 "+Math.round(H*.4)+"px "+FD;x.fillText("Gil Shwartz",W/2,H*.52);
+    x.fillStyle="rgba(255,255,255,.22)";x.fillRect(W/2-H*.22,H*.64,H*.44,2);
+    x.fillStyle=ACC;x.font="500 "+Math.round(H*.085)+"px "+FM;spaced(x,"DEVOPS ENGINEER",W/2,H*.83,H*.045)});
+  nm.position.set(0,5.05,LZ+.21);S3.add(nm);LX.name=nm;
+  /* payoff once every room has been explored: a brass line draws across under the name */
+  LX.done=box(1,.014,.01,0,5.05-.14*2.1,LZ+.212,new THREE.MeshBasicMaterial({color:ACC}));LX.done.scale.x=.001;
+  /* ceiling: two linear slot lights parallel to the wall */
+  [LZ+4.5,LZ+9].forEach((z,i)=>{LX.slots.push(box(LW-6,.02,.06,0,LH-.01,z,glow(0xfff1e0)));const l=new THREE.PointLight(0xffe9d2,i?.45:.6,18);l.position.set(0,LH-.8,z);S3.add(l);hallLights.push([l,i?.45:.6])});
+  const kl=new THREE.PointLight(WARM,.5,12);kl.position.set(0,3,LZ+3);S3.add(kl);hallLights.push([kl,.5]);
+  ORDER.forEach((id,i)=>{const r=rooms[id],x=DX[i];
+    /* the leaf sits back in the reveal and swings into the room on a hinge at its OUTER edge (left for doors left of centre,
+       right otherwise), so from the middle of the lobby the opening leaf always swings toward the jamb you can see */
+    const hs=x<-.01?1:-1,g=new THREE.Group();g.position.set(x-hs*DW/2,0,LZ-.12);
+    const leaf=mk(new B(DW-.02,DH-.01,.05),[edgeM,edgeM,edgeM,edgeM,leafM,leafM],hs*DW/2,DH/2,0);   /* fluted faces, dark edges */
+    /* long brass pull on two standoffs, near the free edge */
+    const px=hs*(DW/2-.16);leaf.add(mk(new B(.02,1.15,.02),brass,px,-.08,.075),mk(new B(.012,.012,.05),steel,px,.42,.05),mk(new B(.012,.012,.05),steel,px,-.58,.05));
+    leaf.userData.room=id;pick.push(leaf);g.add(leaf);S3.add(g);
+    /* slim brass casing on the wall face and a brass threshold across the reveal */
+    box(.03,DH+.03,.03,x-DW/2-.015,(DH+.03)/2,LZ+.215,brass);box(.03,DH+.03,.03,x+DW/2+.015,(DH+.03)/2,LZ+.215,brass);box(DW+.06,.03,.03,x,DH+.015,LZ+.215,brass);
+    box(DW,.012,.36,x,.006,LZ+.03,brass);
+    /* inner shadow on the reveal: under the head and down both jambs */
+    const rh=new THREE.Mesh(new THREE.PlaneGeometry(DW,.3),revHM);rh.rotation.x=-Math.PI/2;rh.position.set(x,DH-.003,LZ+.04);S3.add(rh);   /* local +y (dark) points back */
+    [-1,1].forEach(sd=>{const rj=new THREE.Mesh(new THREE.PlaneGeometry(.3,DH),revJM);rj.rotation.y=Math.PI/2;rj.position.set(x+sd*(DW/2-.003),DH/2,LZ+.04);S3.add(rj)});   /* local +x (dark) points back */
+    /* warm light leaking at the seams and under the door, and spilling onto the floor */
+    const seam=new THREE.MeshBasicMaterial({color:WARM,transparent:true,opacity:.5});
+    box(.014,DH,.02,x-DW/2+.006,DH/2,LZ-.09,seam);box(.014,DH,.02,x+DW/2-.006,DH/2,LZ-.09,seam);box(DW,.014,.02,x,DH-.006,LZ-.09,seam);box(DW,.01,.02,x,.006,LZ-.09,seam);
+    const spill=pool(x,LZ+.6,2.4,1.5,WARM,.2);
+    /* behind the door: a lit vestibule, seen as the door opens */
+    box(DW,DH,1.4,x,DH/2,LZ-.85,new THREE.MeshBasicMaterial({color:0xf3e2c8,side:THREE.BackSide}));
+    /* label above the door, aligned to its left edge: number in mono, name in the display face */
+    const lb=label(2.2,.62,(c,W,H)=>{c.textBaseline="alphabetic";c.textAlign="left";c.font="500 "+Math.round(H*.2)+"px "+FM;c.fillStyle=ACC;c.fillText(String(i+1).padStart(2,"0"),3,H*.3);
+      c.font="600 "+Math.round(H*.4)+"px "+FD;c.fillStyle="#ece8e1";c.fillText(r.name,2,H*.84)});
+    lb.position.set(x-DW/2+1.1,DH+.5,LZ+.21);lb.userData.room=id;S3.add(lb);pick.push(lb);
+    const bar=box(DW,.012,.01,x,DH+.13,LZ+.21,new THREE.MeshBasicMaterial({color:ACC}));bar.scale.x=.001;   /* grows under the label of the chosen door */
+    /* light pouring out of the opening: a blade across the floor and a faint slanted sheet in the air (fake volumetrics) */
+    const lm=()=>new THREE.MeshBasicMaterial({map:bladeT,color:WARM,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    const blade=quad([x-DW/2,.012,LZ-.06],[x+DW/2,.012,LZ-.06],[x-DW*1.3,.012,LZ+3.8],[x+DW*1.3,.012,LZ+3.8],lm());
+    const shaft=quad([x-DW/2,DH,LZ-.06],[x+DW/2,DH,LZ-.06],[x-DW*1.15,.03,LZ+2.7],[x+DW*1.15,.03,LZ+2.7],lm());blade.visible=shaft.visible=false;
+    /* visited mark: a small lit brass dot beside the room number */
+    const dot=new THREE.Group();dot.position.set(x-DW/2+.23,DH+.667,LZ+.213);dot.add(new THREE.Mesh(new THREE.CircleGeometry(.03,20),new THREE.MeshBasicMaterial({color:ACC})));
+    const dh=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),addM(0xd4a86a,.55));dh.position.z=-.001;dot.add(dh);dot.scale.setScalar(.001);S3.add(dot);
+    ldoors[id]={g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,blade,shaft,dot,dv:0,iv:1,pulse:-9}});
+})();
+
+/* crisper text: every canvas texture except the tiled floor patterns samples a sharper mip level (negative LOD bias) */
+const sharpFrag=f=>f.replace("#include <map_fragment>","#ifdef USE_MAP\n\tvec4 texelColor = texture2D( map, vUv, -0.75 );\n\ttexelColor = mapTexelToLinear( texelColor );\n\tdiffuseColor *= texelColor;\n#endif");
+S3.traverse(o=>{const m=o.material;(Array.isArray(m)?m:m?[m]:[]).forEach(mm=>{const t=mm.map;if(!t||!t.isCanvasTexture||t.wrapS===THREE.RepeatWrapping||mm.userData.sharp)return;
+  mm.userData.sharp=1;mm.onBeforeCompile=sh=>{sh.fragmentShader=sharpFrag(sh.fragmentShader)};mm.customProgramCacheKey=()=>"sharp"})});
+
+/* ---------- state + controls ---------- */
+const St={room:null,focus:2,hover:-1};let showT,tr=null;
+const rb=$("#rb"),lnav=$("#lnav"),panel=$("#panel");
+$("#jump").innerHTML=ORDER.map((id,i)=>`<button data-r="${id}" style="--c:${rooms[id].c}"><i>0${i+1}</i>${rooms[id].name}</button>`).join("");
+/* the side panel covers the right of the screen on desktop; the camera centres the room in the space left of it (see frame) */
+const panelW=()=>innerWidth>700?Math.min(430,innerWidth-36)+36:0;
+/* Projects: stand as close to the TV wall as the visible area allows while every TV still fits (TV wall half-width 3.45) */
+const projX=()=>{const fa=Math.max(.3,(innerWidth-panelW())/innerHeight),th=Math.tan(baseFov*Math.PI/360);return Math.max(3.6,Math.min(6.2,9.95-3.55/(th*fa)))};
+const camX=id=>id==="education"?4.4:id==="about"?5:id==="projects"?projX():id==="skills"?(innerWidth<innerHeight?3.2:3.5):5.6;
+/* camera poses as [x, z, yaw] */
+const roomPose=id=>{const r=rooms[id];if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
+const doorPose=i=>[DX[i],LZ+2.4,0];
+/* lobby view: back far enough to show the whole wall, and fixed there (desktop). On screens too narrow for that (phones)
+   it stands closer and follows the chosen door; the visitor can also drag it along the wall (see drag*) */
+function lobbyPose(){const g=lobbyGeo(),x=DX[St.focus];return[g.mx>0?Math.max(-g.mx,Math.min(g.mx,x)):0,LZ+g.d,0]}
+const fineP=matchMedia("(hover:hover) and (pointer:fine)").matches,K=k=>"<kbd>"+k+"</kbd>",DOT='<span class="dot"></span>';
+function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR||(tr&&tr.id);
+  const showB=!!inR&&!busy;rb.classList.toggle("on",showB);rb.tabIndex=showB?0:-1;rb.setAttribute("aria-hidden",showB?"false":"true");   /* back button: rooms only */
+  const hintR={skills:"Drag the chart to rotate it",projects:"Click a screen to see its slides"}[inR];
+  const p=inR?(fineP&&hintR?hintR:"")
+    :fineP?K("←")+K("→")+" Choose a door"+DOT+K("↵")+" Enter <b>"+f+"</b>"+DOT+"or click any door":"Drag to look along the wall"+DOT+"Tap a door to enter";
+  /* phones: lobby door buttons (prev / enter / next); hidden in rooms and while passing through a door */
+  const showN=!fineP&&!inR&&!busy;lnav.classList.toggle("on",showN);lnav.setAttribute("aria-hidden",showN?"false":"true");lnav.querySelectorAll("button").forEach(b=>b.tabIndex=showN?0:-1);
+  $("#lnn").textContent=f;$("#lnp").disabled=St.focus===0;$("#lnx").disabled=St.focus===ORDER.length-1;
+  $("#prompt").innerHTML=p;document.querySelectorAll("#jump button").forEach(b=>b.classList.toggle("on",b.dataset.r===tgt))}
+function enter(id){St.room=id;$("#pk").textContent="Room "+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",id==="about");if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!(id==="about"&&innerWidth>700))document.body.classList.add("panelopen")},800);ui()}
+function leave(){St.room=null;clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
+const snap=p=>{MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=p[2]};
+/* the change of place itself, done while the screen is dark */
+function swap(id){const prev=St.room;if(prev)leave();
+  if(id){snap(roomPose(id));enter(id);markVisited(id)}
+  else{const k=ORDER.indexOf(prev);St.focus=k;ldoors[prev].a=1.5;snap(doorPose(k))}
+  ui()}
+/* go to a room (id) or back to the lobby (null): from the lobby, walk up to the door as it opens; then fade out, swap, fade in */
+const FADE=.32;
+function go(id){if(tr||St.room===id||(!id&&!St.room))return;
+  if(id&&!St.room)St.focus=ORDER.indexOf(id);
+  if(calm){swap(id);return}
+  if(St.room){clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
+  tr={id,t0:performance.now()/1000,ap:St.room?FADE:1.15};ui()}
+const goRoom=go;
+function up(){if(!St.room)go(ORDER[St.focus])}
+function down(){if(St.room)go(null)}
+/* arrow keys / door buttons move the selection; they also take the highlight back from a resting mouse hover */
+function left(){if(!St.room&&!tr&&St.focus>0){St.focus--;St.hover=-1;ui()}}
+function right(){if(!St.room&&!tr&&St.focus<ORDER.length-1){St.focus++;St.hover=-1;ui()}}
+rb.onclick=down;$("#bk").onclick=down;$("#lnp").onclick=left;$("#lnx").onclick=right;$("#lne").onclick=up;
+$("#jump").onclick=e=>{const b=e.target.closest("[data-r]");if(b)goRoom(b.dataset.r)};
+on(window,"keydown",e=>{
+  if(svP>=0){svKey(e);return}   /* slide viewer open: it owns the keyboard */
+  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==="Enter"&&e.target.closest("button,a"))return;
+  const k={ArrowUp:up,ArrowDown:down,ArrowLeft:left,ArrowRight:right,Enter:up,Escape:()=>St.room&&down()}[e.key];if(k){e.preventDefault();k()}});
+const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
+const aim=e=>{pt.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pt,cam)};
+function toggleSel(i){chart.sel=chart.sel===i?-1:i;document.querySelectorAll("#pb .sk").forEach(el=>el.classList.toggle("pin",+el.dataset.i===chart.sel));
+  const el=document.querySelector('#pb .sk[data-i="'+i+'"]');if(chart.sel>=0&&el)el.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return;el.scrollIntoView({behavior:"smooth",block:"nearest"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}
+/* slide viewer: a full-screen overlay that pages through a project's slide images */
+/* Pages: thumbnails, progress bar, preloading, slide transitions, swipe, click zones, full screen.
+   Paging past the last slide continues into the next project's deck (and back past the first into the previous one). */
+const sv=$("#sv"),svimg=$("#svimg"),svfig=$("#svfig"),svth=$("#svth");let svP=-1,svK=0,svRet=null,svSw=null,svTok=0,svHideT=0;
+const svHas=i=>i>=0&&i<projects.length&&projects[i].sl&&projects[i].sl.length;
+const svNear=(i,d)=>{for(let j=i+d;j>=0&&j<projects.length;j+=d)if(svHas(j))return j;return -1};
+function svLoad(i){const p=projects[i];sv.style.setProperty("--c",tvCol(i));$("#svk").textContent="Project "+(i+1)+" of "+projects.length;$("#svt").textContent=p.t;
+  svth.innerHTML=p.sl.map((u,k)=>`<button data-k="${k}" aria-label="Slide ${k+1}"><img src="${u}" alt="" loading="lazy" draggable="false"></button>`).join("");
+  p.sl.forEach(u=>{new Image().src=u});
+  const pp=svNear(i,-1),np=svNear(i,1);
+  $("#svpp").hidden=pp<0;$("#svnp").hidden=np<0;
+  if(pp>=0)$("#svpp").innerHTML="‹ <span>"+esc(projects[pp].t)+"</span>";if(np>=0)$("#svnp").innerHTML="<span>"+esc(projects[np].t)+"</span> ›";
+  $("#svpp").dataset.i=pp;$("#svnp").dataset.i=np}
+function svShow(d){const p=projects[svP],s=p.sl,n=s.length,tok=++svTok,last=svK===n-1,np=svNear(svP,1),pp=svNear(svP,-1);
+  $("#svn").textContent=(svK+1)+" / "+n;$("#svpr").style.width=((svK+1)/n*100)+"%";
+  svth.querySelectorAll("button").forEach((b,k)=>{const on=k===svK;b.classList.toggle("on",on);if(on){b.setAttribute("aria-current","true");b.scrollIntoView({block:"nearest",inline:"center",behavior:calm?"auto":"smooth"})}else b.removeAttribute("aria-current")});
+  $("#svp").disabled=svK===0&&pp<0;$("#svq").disabled=last&&np<0;
+  $("#svp").setAttribute("aria-label",svK===0&&pp>=0?"Previous project: "+projects[pp].t:"Previous slide");
+  $("#svq").setAttribute("aria-label",last&&np>=0?"Next project: "+projects[np].t:"Next slide");
+  $("#svnp").classList.toggle("hot",last&&np>=0);
+  $("#svend").textContent=last&&np>=0?"Next: "+projects[np].t+" ›":"";$("#svend").classList.toggle("on",last&&np>=0);
+  svfig.classList.add("loading");
+  const im=new Image();im.src=s[svK];(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{if(tok!==svTok)return;
+    svimg.src=s[svK];svimg.alt=p.t+", slide "+(svK+1)+" of "+n;svfig.classList.remove("loading");
+    if(d&&!calm&&svimg.animate)svimg.animate([{opacity:0,transform:`translateX(${d*40}px) scale(.985)`},{opacity:1,transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"})})}
+function svGo(d){const n=projects[svP].sl.length;
+  if(svK+d>=0&&svK+d<n){svK+=d;svShow(d);return}
+  const j=svNear(svP,d);if(j<0)return;svP=j;svK=d>0?0:projects[j].sl.length-1;svLoad(j);svShow(d)}
+function svTo(k){if(k===svK)return;const d=k>svK?1:-1;svK=k;svShow(d)}
+function openSlides(i,k=0){if(!svHas(i))return;clearTimeout(svHideT);if(svP<0)svRet=document.activeElement;svP=i;svK=k;svLoad(i);svShow(0);
+  sv.hidden=false;document.body.classList.add("svopen");requestAnimationFrame(()=>sv.classList.add("show"));$("#svx").focus()}
+function closeSlides(){if(svP<0)return;svP=-1;svTok++;sv.classList.remove("show");document.body.classList.remove("svopen");
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  svHideT=setTimeout(()=>{sv.hidden=true},calm?0:220);if(svRet&&svRet.focus)svRet.focus()}
+function svFull(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(sv.requestFullscreen)sv.requestFullscreen().catch(()=>{})}
+function svKey(e){const k=e.key;
+  if(k==="ArrowRight"||k==="PageDown"||(k===" "&&!e.target.closest("button"))){e.preventDefault();svGo(1)}
+  else if(k==="ArrowLeft"||k==="PageUp"){e.preventDefault();svGo(-1)}
+  else if(k==="Home"){e.preventDefault();svTo(0)}else if(k==="End"){e.preventDefault();svTo(projects[svP].sl.length-1)}
+  else if(k==="Escape"){if(!document.fullscreenElement){e.preventDefault();closeSlides()}}
+  else if(k==="f"||k==="F"){if(!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();svFull()}}
+  else if(k==="Tab"){const f=[...sv.querySelectorAll("button")].filter(b=>!b.disabled&&!b.hidden&&b.offsetParent),j=f.indexOf(document.activeElement);if(!f.length)return;e.preventDefault();f[(j+(e.shiftKey?-1:1)+f.length)%f.length].focus()}}
+if(!document.fullscreenEnabled)$("#svf").hidden=true;
+on(document,"fullscreenchange",()=>{$("#svf").setAttribute("aria-label",document.fullscreenElement?"Exit full screen":"Full screen")});
+$("#svx").onclick=closeSlides;$("#svf").onclick=svFull;$("#svp").onclick=()=>svGo(-1);$("#svq").onclick=()=>svGo(1);
+$("#svpp").onclick=e=>{const j=+e.currentTarget.dataset.i;if(j>=0)openSlides(j)};$("#svnp").onclick=e=>{const j=+e.currentTarget.dataset.i;if(j>=0)openSlides(j)};
+svth.onclick=e=>{const b=e.target.closest("[data-k]");if(b)svTo(+b.dataset.k)};
+sv.addEventListener("click",e=>{if(e.target===sv||e.target.classList.contains("svstage"))closeSlides()});
+/* on the slide: swipe to page; a tap on the left third goes back, anywhere else goes forward */
+svfig.addEventListener("pointerdown",e=>{svSw={x:e.clientX,y:e.clientY}});
+svfig.addEventListener("pointerup",e=>{const s=svSw;svSw=null;if(!s)return;const dx=e.clientX-s.x;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(e.clientY-s.y))svGo(dx<0?1:-1);
+  else if(Math.abs(dx)<8){const r=svimg.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right)svGo(e.clientX<r.left+r.width/3?-1:1)}});
+svfig.addEventListener("pointercancel",()=>{svSw=null});
+const barHit=()=>ray.intersectObjects(chart.bars.map(b=>b.m))[0],tvHit=()=>ray.intersectObjects(tvs.map(v=>v.screen))[0];
+$("#c").addEventListener("pointerdown",e=>{aim(e);
+  if(St.room==="skills"){chart.drag={x:e.clientX,lx:e.clientX,m:false};try{$("#c").setPointerCapture(e.pointerId)}catch(_){}return}
+  if(St.room==="projects"){const h=tvHit();if(h){focusCard(h.object.userData.tv);openSlides(h.object.userData.tv);return}}
+  if(!St.room&&!tr){lsw={x:e.clientX,y:e.clientY};if(!fineP){dragStart(e);try{$("#c").setPointerCapture(e.pointerId)}catch(_){}}}});
+$("#c").addEventListener("pointermove",e=>{aim(e);
+  if(chart.drag){const d=chart.drag;if(Math.abs(e.clientX-d.x)>5)d.m=true;if(d.m){chart.vel=(e.clientX-d.lx)*.011*chart.s;chart.spin.rotation.y+=chart.vel;$("#c").style.cursor="grabbing"}d.lx=e.clientX;return}
+  let cur=false;if(!St.room&&!tr){const h=ray.intersectObjects(pick)[0];St.hover=h?ORDER.indexOf(h.object.userData.room):-1;cur=!!h}
+  if(St.room==="skills"){const h=barHit();chart.hover=h?h.object.userData.sk:-1;$("#c").style.cursor=h?"pointer":"grab";return}
+  if(St.room==="projects"){const h=tvHit();hoverTV=h?h.object.userData.tv:-1;cur=cur||!!h}
+  $("#c").style.cursor=cur?"pointer":"default"});
+const endDrag=e=>{const d=chart.drag;if(!d)return;chart.drag=null;
+  if(!d.m){aim(e);const h=barHit();if(h)toggleSel(h.object.userData.sk);else if(chart.sel>=0)toggleSel(chart.sel)}};
+let lsw=null;
+/* lobby: a door opens on release, never after a drag (touch drags pan the view; see drag*) */
+$("#c").addEventListener("pointermove",e=>{if(!fineP)dragMove(e)});
+$("#c").addEventListener("pointerup",e=>{const s=lsw,dragged=drag.on||drag.moved;lsw=null;if(!fineP)dragEnd();if(!s||St.room||tr||dragged)return;
+  if(Math.hypot(e.clientX-s.x,e.clientY-s.y)<10){aim(e);const h=ray.intersectObjects(pick)[0];if(h)go(h.object.userData.room)}});
+$("#c").addEventListener("pointercancel",()=>{lsw=null;if(!fineP)dragEnd()});
+$("#c").addEventListener("pointerup",endDrag);$("#c").addEventListener("pointercancel",()=>{chart.drag=null});
+$("#c").addEventListener("pointerleave",()=>{hoverTV=-1;St.hover=-1;if(St.room==="skills"&&!chart.drag)chart.hover=-1});
+$("#pb").addEventListener("mouseover",e=>{if(St.room==="skills"){const r=e.target.closest(".sk");chart.hover=r?+r.dataset.i:-1}
+  if(St.room==="projects"){const c=e.target.closest(".card[data-i]");hoverTV=c?+c.dataset.i:-1}});
+$("#pb").addEventListener("mouseleave",()=>{chart.hover=-1;hoverTV=-1});
+$("#pb").addEventListener("click",e=>{const b=e.target.closest("[data-sv]");if(b){openSlides(+b.dataset.sv);return}const r=e.target.closest(".sk");if(r&&St.room==="skills")toggleSel(+r.dataset.i)});
+
+/* per-frame effects for the chart and the TVs */
+function fx(t){
+  tvs.forEach(v=>{const on=St.room==="projects"&&v.i===hoverTV;v.k+=((on?1:0)-v.k)*.15;v.g.scale.setScalar(1+v.k*.04);v.mat.color.setScalar(.9+Math.sin(t*1.3+v.i)*.025+v.k*.2)});
+  if(!chart.spin)return;
+  const inR=St.room==="skills",act=inR?(chart.hover>=0?chart.hover:chart.sel):-1;
+  if(!chart.drag){chart.spin.rotation.y+=chart.vel;chart.vel*=.93;if(Math.abs(chart.vel)<.001&&!calm&&!(inR&&act>=0))chart.spin.rotation.y+=.0025}
+  const rot=chart.spin.rotation.y;
+  chart.bars.forEach((b,i)=>{
+    const gr=inR?Math.min(1,Math.max(0,(t-chart.t0-i*.06)/.8)):0,e=1-Math.pow(1-gr,3),on=i===act;
+    b.lift+=((on?.15:0)-b.lift)*.15;b.hh+=(.07*e+b.lift-b.hh)*.2;b.m.scale.z=Math.max(b.hh,.004);
+    b.k+=((on?1:0)-b.k)*.18;
+    b.mat.emissiveIntensity+=((on?.05:(act>=0?.02:.05))-b.mat.emissiveIntensity)*.15;
+    b.mat.opacity+=((act>=0&&!on?.4:1)-b.mat.opacity)*.15;
+    b.edge.material.opacity=.9*b.k;b.mat.color.copy(b.col).lerp(SKB,.6*b.k).multiplyScalar(1-.18*b.k);b.mat.emissive.copy(b.mat.color);   /* the active arc turns brass */
+    b.lb.material.opacity=e*(act>=0&&!on?.35:1);b.lb.material.color.setRGB(1,1-.2*b.k,1-.48*b.k);   /* active name turns brass */
+    /* names run around the rim; their top always points away from the viewer so they read upright */
+    b.lb.rotation.z=(chart.s*Math.cos(b.a+rot)>0?b.a:b.a+Math.PI)-Math.PI/2});
+  const wallP=!!chart.proj&&innerWidth>=innerHeight;   /* landscape: project onto the side wall; portrait phones: floating card */
+  if(chart.callSet!==act){chart.callSet=act;drawCall(act);drawProj(act);if(chart.proj&&!calm)chart.proj.material.opacity*=.3}   /* slide change: brief dip, like a projector */
+  chart.call.material.opacity+=((act>=0&&!wallP?1:0)-chart.call.material.opacity)*.2;
+  if(chart.proj){const po=wallP&&inR?1:0;chart.proj.material.opacity+=(po-chart.proj.material.opacity)*(calm?1:.12);chart.beam.material.opacity=.045*chart.proj.material.opacity}
+  if(chart.listSet!==act){chart.listSet=act;document.querySelectorAll("#pb .sk").forEach(el=>el.classList.toggle("on",+el.dataset.i===act))}
+}
+
+/* lobby: exploration loop. Visited rooms are remembered (localStorage), marked on their doors and counted in the HUD;
+   seeing all five draws a brass line under the name and shows a one-time "let's talk" toast. */
+let visited=new Set(),toastSeen=false,pendingToast=false,toastT=0;
+try{const v=JSON.parse(localStorage.getItem("gs-visited")||"[]");if(Array.isArray(v))v.forEach(id=>{if(ORDER.includes(id))visited.add(id)})}catch(_){}
+try{toastSeen=localStorage.getItem("gs-toast")==="1"}catch(_){}
+const xpEl=$("#xp"),toastEl=$("#toast");$("#toastl").href=linkedin;
+function xpUI(bump){$("#xpn").textContent=visited.size;xpEl.querySelectorAll(".ticks i").forEach((el,i)=>el.classList.toggle("on",visited.has(ORDER[i])));xpEl.classList.toggle("all",visited.size===ORDER.length);
+  if(bump&&!calm){xpEl.classList.remove("bump");void xpEl.offsetWidth;xpEl.classList.add("bump")}}
+function markVisited(id){if(visited.has(id))return;visited.add(id);try{localStorage.setItem("gs-visited",JSON.stringify([...visited]))}catch(_){}setTimeout(()=>{if(!dead)xpUI(true)},650);if(visited.size===ORDER.length&&!toastSeen)pendingToast=true}
+function showToast(){if(dead)return;toastSeen=true;try{localStorage.setItem("gs-toast","1")}catch(_){}toastEl.classList.add("on");clearTimeout(toastT);toastT=setTimeout(hideToast,10000)}
+function hideToast(){if(!dead)toastEl.classList.remove("on")}
+$("#toastx").onclick=hideToast;xpUI(false);
+ORDER.forEach(id=>{if(visited.has(id))ldoors[id].dv=1});LX.doneV=visited.size===ORDER.length?3.6:0;   /* returning visitors see their marks at once */
+
+/* lobby: input. Any key or click skips the intro; idle time arms the attract pulse */
+let introSkip=calm,introDone=calm,lastIn=performance.now()/1000,attracted=false;
+const noteIn=()=>{lastIn=performance.now()/1000;attracted=false;if(!introDone)introSkip=true};
+on(window,"keydown",noteIn);on(window,"pointerdown",noteIn);on(window,"wheel",noteIn,{passive:true});
+on($("#c"),"pointermove",()=>{lastIn=performance.now()/1000;attracted=false});
+
+/* lobby: per-frame effects (intro sequence, wash breathing, visited marks, payoff, attract pulse) */
+const sm=(a,b,v)=>{const x=Math.min(1,Math.max(0,(v-a)/(b-a)));return x*x*(3-2*x)},SLOT=new THREE.Color(0xfff1e0),COVE=new THREE.Color(WARM);
+function lobbyFx(t,dt,t0){const it=introSkip?99:t-t0,inL=!St.room,ke=k=>calm?1:1-Math.exp(-dt*k);
+  if(!introDone){   /* lights come on in sequence: ceiling slots, wall wash, each door left to right, then the name rises in */
+    const s1=sm(.15,.6,it),s2=sm(.5,1.2,it),s4=sm(1.75,2.55,it),gl=.3+.7*sm(.1,1.3,it),dk=dim?.62:1;
+    LX.slots.forEach(m=>m.material.color.copy(SLOT).multiplyScalar(s1));LX.cove.material.color.copy(COVE).multiplyScalar(s2);LX.washK=s2;
+    ORDER.forEach((id,i)=>{const d=ldoors[id];d.iv=sm(.95+i*.16,1.4+i*.16,it);d.lb.material.opacity=d.iv});
+    LX.name.material.opacity=s4;LX.name.position.y=5.05-(1-s4)*.16;
+    ambL.intensity=.36*dk*gl;hemL.intensity=.42*dk*gl;hallLights.forEach(([l,b])=>l.intensity=b*dk*gl);
+    if(it>2.6)introDone=true}
+  const wk=LX.washK===undefined?1:LX.washK;
+  LX.wash.material.opacity=.55*wk*(1+(calm?0:.07*Math.sin(t*.55)));   /* the wash breathes, very slightly */
+  if(inL){ORDER.forEach(id=>{const d=ldoors[id];d.dv+=((visited.has(id)?1:0)-d.dv)*ke(3)});   /* marks grow in once you are back in the lobby */
+    LX.doneV+=((visited.size===ORDER.length?3.6:0)-LX.doneV)*ke(1.2)}
+  ORDER.forEach(id=>{const d=ldoors[id];d.dot.scale.setScalar(Math.max(.001,d.dv*d.iv));d.dot.visible=d.dv>.01});
+  LX.done.scale.x=Math.max(.001,LX.doneV);LX.done.visible=LX.doneV>.01;
+  if(pendingToast&&inL&&!tr){pendingToast=false;setTimeout(showToast,1400)}
+  if(inL&&!tr&&introDone&&!calm&&!attracted&&t-lastIn>6.5){attracted=true;ldoors[ORDER[St.focus]].pulse=t}}
+/* lobby: drag to pan (touch / coarse pointers only). The view follows the finger along the wall; on release it carries on
+   a little with the flick and eases to the nearest door, which becomes the chosen one. Desktop keeps a fixed camera. */
+const drag={on:false,x:0,x0:0,sx:0,sy:0,lx:0,lt:0,v:0,moved:false,id:-1};
+const lobbyGeo=()=>{const th=Math.tan(baseFov*Math.PI/360),a=innerWidth/innerHeight,half=DX[DX.length-1]+2.4,need=half/(th*a),d=need>11?7:Math.max(6.5,need);return{th,d,mx:Math.max(0,half-d*th*a)}};
+function dragStart(e){drag.id=e.pointerId;drag.sx=drag.lx=e.clientX;drag.sy=e.clientY;drag.lt=performance.now()/1000;drag.x0=drag.x=MB.x;drag.v=0;drag.moved=false;drag.on=false}
+function dragMove(e){if(drag.id!==e.pointerId||St.room||tr)return;const dx=e.clientX-drag.sx;
+  if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-drag.sy)){drag.moved=true;drag.on=true}
+  if(!drag.on)return;const g=lobbyGeo(),wpp=2*g.d*g.th/innerHeight,now=performance.now()/1000,lim=g.mx+.6;
+  drag.x=Math.max(-lim,Math.min(lim,drag.x0-dx*wpp));const dtm=Math.max(.008,now-drag.lt);drag.v=drag.v*.6+(-(e.clientX-drag.lx)*wpp/dtm)*.4;drag.lx=e.clientX;drag.lt=now}
+function dragEnd(){if(!drag.on){drag.id=-1;return}const proj=drag.x+drag.v*.28;let b=0;DX.forEach((x,i)=>{if(Math.abs(x-proj)<Math.abs(DX[b]-proj))b=i});
+  MA.x=drag.x;drag.on=false;drag.id=-1;if(b!==St.focus){St.focus=b;ui()}}
+
+/* ---------- loop ---------- */
+let baseFov=70,voC=0,voY=0;
+function size(){R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix()}
+size();on(window,"resize",size);
+/* two cascaded smoothing stages give every move a soft start and a soft stop, whatever the frame rate */
+const MA={x:0,z:0,y:0},MB={x:0,z:0,y:0},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
+function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/1000,dt=Math.min(.05,Math.max(.001,t-(lastT||t-.016)));lastT=t;
+  /* transition: approach (from the lobby) and fade out, swap places, fade in */
+  let fo=0;
+  if(tr){const e=t-tr.t0;
+    if(!tr.at){fo=Math.min(1,Math.max(0,(e-(tr.ap-FADE))/FADE));if(e>=tr.ap){tr.at=t;swap(tr.id)}}
+    if(tr.at){fo=Math.max(0,1-(t-tr.at)/.5);if(fo===0){tr=null;ui()}}}
+  if(t00<0)t00=t;if(!introSkip)fo=Math.max(fo,Math.min(1,1-(t-t00)/.45));   /* a brief dark open, then the lights come on (lobbyFx); clock-timed so slow devices are not held dark */
+  if(Math.abs(fo-fop)>.004){fop=fo;fadeEl.style.opacity=fo.toFixed(3)}
+  const p=St.room?roomPose(St.room):tr&&!tr.at&&tr.id?doorPose(ORDER.indexOf(tr.id)):lobbyPose(),ty=p[2]+Math.PI*2*Math.round((MB.y-p[2])/(Math.PI*2));
+  if(calm){MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=ty}
+  else{const kp=1-Math.exp(-dt/(St.room?.26:.3)),ky=1-Math.exp(-dt/.17);
+    MA.x+=(p[0]-MA.x)*kp;MA.z+=(p[1]-MA.z)*kp;MA.y+=(ty-MA.y)*ky;
+    MB.x+=(MA.x-MB.x)*kp;MB.z+=(MA.z-MB.z)*kp;MB.y+=(MA.y-MB.y)*ky}
+  if(drag.on&&!St.room){MA.x=MB.x=drag.x}   /* the finger owns the view while dragging; on release the smoothing eases to the door */
+  cam.position.set(MB.x,1.6,MB.z);cam.rotation.y=MB.y;cam.fov=baseFov;
+  /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
+  const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
+  voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */voY+=((po&&innerWidth<=700?Math.min(innerHeight*.52,panel.offsetHeight)+10:0)/2-voY)*vk;
+  if(voC>.5||voY>.5)cam.setViewOffset(innerWidth,innerHeight,voC,voY,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
+  cam.updateProjectionMatrix();
+  /* lobby doors: the highlighted one opens a crack, the one being entered (or just left) swings wide */
+  lobbyFx(t,dt,t00);
+  /* the light pours out as a blade on the floor and a sheet in the air; it flares as you pass through; an idle pulse nudges the chosen door */
+  const hi=St.room?-1:St.hover>=0?St.hover:St.focus;
+  ORDER.forEach((id,i)=>{const d=ldoors[id],pe=t-d.pulse<1.6?Math.sin(Math.PI*(t-d.pulse)/1.6):0,ent=tr&&!tr.at&&tr.id===id,w=ent?1.5:(i===hi?.14:0)+.22*pe;
+    d.a+=(w-d.a)*(calm?1:1-Math.exp(-dt*(w>d.a?2.8:2.2)));d.g.rotation.y=d.hs*d.a;   /* positive a swings the free edge into the room, whichever side the hinge is on */
+    d.k+=((i===hi?1:0)-d.k)*(calm?1:1-Math.exp(-dt*8));const iv=d.iv;
+    d.pool.material.opacity=(.2+.35*d.k+.25*pe)*iv;d.seam.opacity=(.42+.58*Math.max(d.k,pe))*iv;d.bar.scale.x=Math.max(.001,d.k);d.bar.position.x=d.bx+DW*d.k/2;d.bar.visible=d.k>.01;
+    const fl=ent?Math.min(1,(t-tr.t0)/tr.ap):0,sh=Math.min(1,.5*d.k+d.a/1.1+.5*pe);
+    d.blade.material.opacity=(.5*sh+.5*fl)*iv;d.shaft.material.opacity=(.11*sh+.2*fl)*iv;d.blade.visible=d.shaft.visible=!St.room&&d.blade.material.opacity>.004});
+  if(svP>=0)return;   /* the slide viewer covers the scene: skip the render */
+  if(refl)refl.visible=!St.room;   /* the mirror pass is only needed in the lobby */
+  fx(t);anim.forEach(f=>f(t));R.render(S3,cam)}
+/* lighting is always "dim" (the soft option and its toggle were removed); the intro scales its fade-in by this too */
+const dim=true;ambL.intensity=.36*.62;hemL.intensity=.42*.62;hallLights.forEach(([l,b])=>l.intensity=b*.62);
+ui();raf=requestAnimationFrame(frame);
+return dispose;
+
+}

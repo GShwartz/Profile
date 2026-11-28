@@ -1,6 +1,28 @@
-# .dockerignore
+# Dependencies and build output are recreated inside the image
 node_modules
 build
+
+# VCS, editor and local tooling
 .git
+.gitignore
+.gitattributes
+.vscode
+.idea
+.claude
+CLAUDE.md
+CLAUDE.local.md
+Archive
+
+# Deployment files not needed in the build context
 Dockerfile
 .dockerignore
+docker-compose.yml
+Pipelines
+K8s
+README.md
+
+# Logs and secrets
+*.log
+npm-debug.log*
+.env
+.env.*
