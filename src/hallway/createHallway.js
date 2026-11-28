@@ -5,41 +5,43 @@ import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { LOGO, LCOL, PROJ_LOGOS, ABOUT_LOGOS } from "./logos";
 
-const HUD = `<canvas id="c" aria-hidden="true"></canvas>
+const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div id="fade" aria-hidden="true"></div>
 <div id="vig" aria-hidden="true"></div>
-<div class="hud name"><b>Gil Shwartz</b><span>DevOps Engineer</span></div>
-<div class="hud xp" id="xp" aria-live="polite"><span>Explored</span><b id="xpn">0</b><span>/ 5</span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-<div class="hud toast" id="toast" role="status"><p><b>You've seen it all.</b> Let's talk.</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="Dismiss">✕</button></div>
-<nav class="hud jump" id="jump" aria-label="Rooms"></nav>
+<div class="hud name"><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div>
+<div class="hud xp" id="xp" aria-live="polite"><span>${L("Explored","נחקרו")}</span><b id="xpn">0</b><span>/ 5</span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+<div class="hud toast" id="toast" role="status"><p><b>${L("You've seen it all.","ראיתם הכול.")}</b> ${L("Let's talk.","בואו נדבר.")}</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="${L("Dismiss","סגירה")}">✕</button></div>
+<nav class="hud jump" id="jump" aria-label="${L("Rooms","חדרים")}"></nav>
+<button class="hud lg" id="lg" lang="${L("he","en")}" aria-label="${L("עברית — החלפת שפה","English — switch language")}">${L("עברית","English")}</button>
 <div class="hud prompt" id="prompt" aria-live="polite"></div>
-<div class="hud lnav" id="lnav" role="group" aria-label="Doors"><button class="lnb" id="lnp" aria-label="Previous door"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">Enter <b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="Next door"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-<button class="hud rb" id="rb" aria-label="Back to the lobby" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Lobby</span><kbd>Esc</kbd></button>
-<aside class="panel" id="panel" aria-label="Room content"><button class="back" id="bk">← Back to the lobby</button><p class="kick" id="pk"></p><h2 id="pt"></h2><div id="pb"></div></aside>
+<div class="hud lnav" id="lnav" role="group" aria-label="${L("Doors","דלתות")}"><button class="lnb" id="lnp" aria-label="${L("Previous door","הדלת הקודמת")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">${L("Enter ","כניסה ל")}<b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="${L("Next door","הדלת הבאה")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<button class="hud rb" id="rb" aria-label="${L("Back to the lobby","חזרה ללובי")}" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${L("Lobby","לובי")}</span><kbd>Esc</kbd></button>
+<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><h2 id="pt"></h2><div id="pb"></div></aside>
 <div class="sv" id="sv" role="dialog" aria-modal="true" aria-labelledby="svt" hidden>
   <header class="svbar">
     <div class="svh"><small id="svk"></small><b id="svt"></b></div>
     <span class="svn" id="svn" aria-live="polite"></span>
-    <button class="svi" id="svf" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="svi" id="svx" aria-label="Close slides" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="svi" id="svf" aria-label="${L("Full screen","מסך מלא")}" title="${L("Full screen (F)","מסך מלא (F)")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="svi" id="svx" aria-label="${L("Close slides","סגירת המצגת")}" title="${L("Close (Esc)","סגירה (Esc)")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
   <div class="svstage">
-    <button class="svnav" id="svp" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="svnav" id="svp" aria-label="${L("Previous slide","השקף הקודם")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <figure class="svfig" id="svfig"><img id="svimg" alt="" draggable="false"><span class="svspin" aria-hidden="true"></span><span class="svend" id="svend"></span></figure>
-    <button class="svnav" id="svq" aria-label="Next slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="svnav" id="svq" aria-label="${L("Next slide","השקף הבא")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
-  <div class="svbot"><p class="svrot">Turn your phone sideways for a bigger view</p><div class="svprog" aria-hidden="true"><i id="svpr"></i></div><nav class="svth" id="svth" aria-label="Slides"></nav></div>
-  <footer class="svfoot"><button class="svproj" id="svpp"></button><span class="svhint">← → to page through · Esc to close</span><button class="svproj nx" id="svnp"></button></footer>
+  <div class="svbot"><p class="svrot">${L("Turn your phone sideways for a bigger view","סובבו את הטלפון לתצוגה גדולה יותר")}</p><div class="svprog" aria-hidden="true"><i id="svpr"></i></div><nav class="svth" id="svth" aria-label="${L("Slides","שקפים")}"></nav></div>
+  <footer class="svfoot"><button class="svproj" id="svpp"></button><span class="svhint">${L("← → to page through · Esc to close","← → לדפדוף · Esc לסגירה")}</span><button class="svproj nx" id="svnp"></button></footer>
 </div>`;
 
-export default function createHallway(root, { projects, skills, aboutP, photoUrl, linkedin }) {
+export default function createHallway(root, { projects, skills, aboutP, photoUrl, linkedin, lang = "en", startRoom = null, onLang = null }) {
+  const HE = lang === "he", L = (en, he) => (HE ? he : en), allTex = [];   /* L("English","עברית"): every visible string */
   const probe = document.createElement("canvas");
   const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
   if (!gl) {
     root.innerHTML = '<div class="nogl"><h1>Gil Shwartz</h1><p>DevOps Engineer</p><p>This interactive portfolio needs WebGL, which your browser does not support or has switched off.</p><p><a href="' + linkedin + '" target="_blank" rel="noopener noreferrer">LinkedIn</a></p></div>';
     return () => { root.innerHTML = ""; };
   }
-  root.innerHTML = HUD;
+  root.innerHTML = HUD(L);
   let dead = false, raf = 0;
   const offs = [];
   const on = (t, e, f, o) => { t.addEventListener(e, f, o); offs.push(() => t.removeEventListener(e, f, o)); };
@@ -64,17 +66,17 @@ export default function createHallway(root, { projects, skills, aboutP, photoUrl
 /* ---------- content ---------- */
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rooms={
- about:{name:"About",c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>Gil Shwartz</b><span>DevOps Engineer</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
- skills:{name:"Skills",c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
- projects:{name:"Projects",c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">View slides (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">Video demo</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">Script</a>`:""}</div></div>`).join("")},
- education:{name:"Education",c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[["SELA",[["2022","DevOps Bootcamp"]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],["ITQ & Ministry of Innovation",[["2021","Cyber Security Hands-On Bootcamp"]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020","Cybersecurity Practitioner, graduated with distinction"],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
- contact:{name:"Contact",c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">Let’s talk about your next project or role.</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">Message me on LinkedIn <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
+ about:{name:L("About","אודות"),c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
+ skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${L("skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.","תחומי מיומנות. גררו את הגלגל כדי לסובב אותו, לחצו על פלח, או בחרו שורה למטה.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
+ projects:{name:L("Projects","פרויקטים"),c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">${L("View slides","צפייה במצגת")} (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">${L("Video demo","הדגמת וידאו")}</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">${L("Script","סקריפט")}</a>`:""}</div></div>`).join("")},
+ education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[["SELA",[["2022",L("DevOps Bootcamp","בוטקאמפ DevOps")]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),[["2021",L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי")]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020",L("Cybersecurity Practitioner, graduated with distinction","Cybersecurity Practitioner, סיום בהצטיינות")],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
+ contact:{name:L("Contact","צור קשר"),c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">${L("Let’s talk about your next project or role.","בואו נדבר על הפרויקט או התפקיד הבא.")}</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">${L("Message me on LinkedIn","שלחו לי הודעה בלינקדאין")} <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
 };
 const stops=[4,-4,-14,-24];
 
 /* ---------- scene ---------- */
 const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const R=new THREE.WebGLRenderer({canvas:$("#c"),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.5:2));
+const R=new THREE.WebGLRenderer({canvas:$("#c"),antialias:true});const QPIN=/[?&]q=hi\b/.test(location.search);let dprQ=Math.min(2,Math.max(devicePixelRatio||1,1.5));R.setPixelRatio(dprQ);
 const S3=new THREE.Scene();S3.background=new THREE.Color(0x0b0c0f);S3.fog=new THREE.Fog(0x0b0c0f,16,52);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.position.set(0,1.6,4);
 const ambL=new THREE.AmbientLight(0xd9d2c7,.36),hemL=new THREE.HemisphereLight(0xefe7da,0x16161a,.42),hallLights=[];S3.add(ambL,hemL);
@@ -88,10 +90,10 @@ const addM=(c,o)=>new THREE.MeshBasicMaterial({map:poolT,color:c,transparent:tru
 const pool=(x,z,w,h,c,o)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),addM(c,o));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);S3.add(m);return m};
 
 /* signs */
-function tex(W,H,draw){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),t=new THREE.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();const go=()=>{x.clearRect(0,0,W,H);draw(x,W,H);t.needsUpdate=true};t.redraw=go;go();if(document.fonts)document.fonts.ready.then(go);return t}
+function tex(W,H,draw){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),t=new THREE.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();const go=()=>{x.clearRect(0,0,W,H);x.direction=HE?"rtl":"ltr";draw(x,W,H);t.needsUpdate=true};allTex.push(t);t.redraw=go;go();if(document.fonts)document.fonts.ready.then(go);return t}
 function plate(w,h,draw){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(w*256,h*256,draw)}))}
 const frameRect=(x,W,H,c)=>{x.fillStyle="#0f1522";x.fillRect(0,0,W,H);x.strokeStyle=c;x.lineWidth=H*.06;x.strokeRect(H*.03,H*.03,W-H*.06,H-H*.06)};
-const txt=(x,s,px,py,sz,c,al="center")=>{x.font=`700 ${sz}px 'Inter Tight','Segoe UI',sans-serif`;x.textAlign=al;x.textBaseline="middle";x.fillStyle=c;x.fillText(s,px,py)};
+const txt=(x,s,px,py,sz,c,al="center")=>{x.font=`700 ${sz}px 'Inter Tight','Heebo','Segoe UI',sans-serif`;x.textAlign=al;x.textBaseline="middle";x.fillStyle=c;x.fillText(s,px,py)};
 const pick=[];
 
 /* rooms */
@@ -113,11 +115,11 @@ const mk=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,
 const B=THREE.BoxGeometry;
 const skCol=i=>new THREE.Color().setHSL((.58+i/skills.length)%1,.34,.27),SKB=new THREE.Color(0xd4a86a);
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
-const FD="'Inter Tight','Segoe UI',sans-serif",FB="'Inter','Segoe UI',sans-serif",FM="'JetBrains Mono',Consolas,monospace";
+const FD="'Inter Tight','Heebo','Segoe UI',sans-serif",FB="'Inter','Heebo','Segoe UI',sans-serif",FM="'JetBrains Mono','Heebo',Consolas,monospace";
 
 /* Skills: a radial instrument on a graphite plinth. Each skill is a slim matte arc (all the same length: no levels are shown);
    the active one lifts, gains a brass edge and its name turns brass. Names run around the rim; the callout above names the active skill. */
-const skShort=["Scripting","Web","Databases","Virtualization","Containers","Config Mgmt","CI/CD","Monitoring","Cloud","IaC","Windows","Linux","SCM","Applied AI"];
+const skShort=HE?["סקריפטים","ווב","מסדי נתונים","וירטואליזציה","קונטיינרים","ניהול תצורה","CI/CD","ניטור","ענן","IaC","Windows","Linux","ניהול קוד","בינה מלאכותית"]:["Scripting","Web","Databases","Virtualization","Containers","Config Mgmt","CI/CD","Monitoring","Cloud","IaC","Windows","Linux","SCM","Applied AI"];
 function buildChart(g,s){
   const n=skills.length,tilt=new THREE.Group(),spin=new THREE.Group();
   chart.s=s;tilt.rotation.z=.62*s;tilt.position.y=1.25;tilt.scale.setScalar(innerWidth<innerHeight?.66:.8);   /* sized to sit clear of the walls */tilt.add(spin);g.add(tilt);chart.spin=spin;
@@ -129,7 +131,7 @@ function buildChart(g,s){
   spin.add(new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:BR,transparent:true,opacity:.32})));               /* tick ring turns with the dial */
   tilt.add(mk(new THREE.CylinderGeometry(.34,.37,.1,64),std(0x131417,{roughness:.55,metalness:.3}),0,.04,0));            /* hub */
   const hub=mk(new THREE.CircleGeometry(.33,64),new THREE.MeshBasicMaterial({map:tex(256,256,(x,W,H)=>{x.textAlign="center";x.textBaseline="alphabetic";x.fillStyle="#ece8e1";x.font="600 108px "+FD;x.fillText(String(n),W/2,H*.57);
-    x.fillStyle="#d4a86a";x.font="500 21px "+FM;x.fillText("SKILL  AREAS",W/2,H*.75)}),transparent:true}),0,.092,0);hub.rotation.set(-Math.PI/2,0,-s*Math.PI/2);tilt.add(hub);
+    x.fillStyle="#d4a86a";x.font="500 21px "+FM;x.fillText(L("SKILL  AREAS","תחומים"),W/2,H*.75)}),transparent:true}),0,.092,0);hub.rotation.set(-Math.PI/2,0,-s*Math.PI/2);tilt.add(hub);
   skills.forEach((sk,i)=>{
     const a0=i*2*Math.PI/n+.04,a1=(i+1)*2*Math.PI/n-.04,m=(a0+a1)/2,r1=1.7,sh=new THREE.Shape();   /* every arc has full reach: no levels are shown */
     sh.absarc(0,0,r1,a0,a1,false);sh.absarc(0,0,.46,a1,a0,true);
@@ -147,7 +149,7 @@ function buildChart(g,s){
   const call=new THREE.Sprite(new THREE.SpriteMaterial({map:chart.ct,transparent:true,opacity:0,depthWrite:false,depthTest:false}));
   call.scale.set(2.4,.75,1);call.position.set(0,3.2,0);call.renderOrder=10;g.add(call);chart.call=call;
 }
-function drawCall(i){const x=chart.ctx,W=640,H=200;x.clearRect(0,0,W,H);
+function drawCall(i){const x=chart.ctx,W=640,H=200;x.clearRect(0,0,W,H);x.direction=HE?"rtl":"ltr";
   if(i>=0){const n=skills[i][0],d=skills[i][1],c="#"+skCol(i).getHexString();
     rr(x,4,4,W-8,H-8,20);x.fillStyle="rgba(17,18,22,.94)";x.fill();x.lineWidth=2;x.strokeStyle="rgba(255,255,255,.14)";x.stroke();
     x.fillStyle="#d4a86a";x.fillRect(30,36,3,H-72);
@@ -173,7 +175,7 @@ function buildTVs(s,z0){
       x.fillStyle=hex;x.fillRect(0,0,10,H);
       x.font="800 300px "+FD;x.textAlign="right";x.textBaseline="alphabetic";x.fillStyle="rgba(255,255,255,.05)";x.fillText(String(i+1).padStart(2,"0"),W-30,H-20);
       x.textAlign="left";x.textBaseline="middle";
-      x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText(("Project "+String(i+1).padStart(2,"0")+"  ·  "+p.y).toUpperCase(),64,72,W-128);
+      x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText((L("Project ","פרויקט ")+String(i+1).padStart(2,"0")+"  ·  "+p.y).toUpperCase(),64,72,W-128);
       let fs=104;x.font="700 "+fs+"px "+FD;while(x.measureText(p.t).width>W-128&&fs>56){fs-=4;x.font="700 "+fs+"px "+FD}
       x.fillStyle="#efebe4";x.fillText(p.t,64,164,W-128);
       x.font="400 50px "+FB;x.fillStyle="#bdb7ae";
@@ -181,7 +183,7 @@ function buildTVs(s,z0){
       lines.slice(0,2).forEach((l,k)=>x.fillText(k===1&&lines.length>2?l.replace(/\s*\S*$/,"")+"…":l,64,256+k*62,W-128));
       let tx=64;x.font="500 34px "+FB;
       p.l.split(" | ").slice(0,4).forEach(t=>{const tw=x.measureText(t).width+40;if(tx+tw>W-64)return;rr(x,tx,384,tw,56,28);x.strokeStyle="rgba(255,255,255,.22)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.fillText(t,tx+20,413);tx+=tw+14;});
-      let bx=64;[["▶  View slides",p.sl&&p.sl.length],["GitHub",p.g],["▶  Video",p.v],["Script",p.s]].forEach(([t,on])=>{if(!on||bx>W-200)return;x.font="600 38px "+FB;const bw=x.measureText(t).width+56;rr(x,bx,470,bw,70,35);x.fillStyle=t==="GitHub"?"rgba(255,255,255,.12)":"#ece8e1";x.fill();x.fillStyle=t==="GitHub"?"#fff":"#0b0c0f";x.fillText(t,bx+28,506);bx+=bw+16});
+      let bx=64;[[L("▶  View slides","▶  צפייה במצגת"),p.sl&&p.sl.length],["GitHub",p.g],[L("▶  Video","▶  וידאו"),p.v],[L("Script","סקריפט"),p.s]].forEach(([t,on])=>{if(!on||bx>W-200)return;x.font="600 38px "+FB;const bw=x.measureText(t).width+56;rr(x,bx,470,bw,70,35);x.fillStyle=t==="GitHub"?"rgba(255,255,255,.12)":"#ece8e1";x.fill();x.fillStyle=t==="GitHub"?"#fff":"#0b0c0f";x.fillText(t,bx+28,506);bx+=bw+16});
     });
     const g=new THREE.Group();g.position.set(s*9.95,y,zz);g.rotation.y=s===-1?Math.PI/2:-Math.PI/2;
     g.add(mk(new B(w+.06,h+.06,.05),std(0x141518,{roughness:.45,metalness:.5})));   /* slim satin bezel */
@@ -192,7 +194,8 @@ function buildTVs(s,z0){
     S3.add(g);tvs.push({g,screen:sc,mat,i,k:0});
   });
 }
-function wrapT(x,t,px,py,mw,lh){let ln="",y=py;for(const w of t.split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw){x.fillText(ln,px,y);y+=lh;ln=w}else ln=t2}x.fillText(ln,px,y);return y+lh}
+function wrapT(x,t,px,py,mw,lh){let ln="",y=py;const al=x.textAlign;if(HE){x.textAlign="right";px+=mw}   /* Hebrew: right-aligned */
+  for(const w of t.split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw){x.fillText(ln,px,y);y+=lh;ln=w}else ln=t2}x.fillText(ln,px,y);x.textAlign=al;return y+lh}
 /* Left wall: every logo is its own framed picture, hung directly on the wall */
 function buildLogoWall(s,z0,list,accent){
   const dir=s===-1?1:-1,zw=z0+dir*3.5,X=u=>s*(10.05-u),ry=dir===1?Math.PI:0,fm=std(0x18191c,{metalness:.4,roughness:.5});
@@ -274,12 +277,12 @@ function drawAbout(x,W,H){
   const cx=390,cy=285,r=205;
   x.beginPath();x.arc(cx,cy,r+9,0,7);x.strokeStyle="#d4a86a";x.lineWidth=3;x.stroke();   /* fine brass ring, no rainbow */
   x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();if(phImg.complete&&phImg.naturalWidth)x.drawImage(phImg,cx-r,cy-r,2*r,2*r);else{x.fillStyle="#1c1d20";x.fillRect(cx-r,cy-r,2*r,2*r)}x.restore();
-  txt(x,"Gil Shwartz",cx,572,78,"#efebe4");x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.textAlign="center";x.fillText("DEVOPS ENGINEER",cx,636);
+  txt(x,L("Gil Shwartz","גיל שוורץ"),cx,572,78,"#efebe4");x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.textAlign="center";x.fillText(L("DEVOPS ENGINEER","מהנדס DEVOPS"),cx,636);
   x.font="500 30px "+FB;x.textAlign="left";
   [["Docker","Elastic","BASH"],["Python","PowerShell","CI/CD"]].forEach((row,ri)=>{const ws=row.map(t=>x.measureText(t).width+44),tot=ws.reduce((a,b)=>a+b+14,-14);let bx=cx-tot/2;
     row.forEach((t,k)=>{rr(x,bx,712+ri*70,ws[k],52,26);x.strokeStyle="rgba(255,255,255,.2)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.textBaseline="middle";x.fillText(t,bx+22,739+ri*70);bx+=ws[k]+14})});
   const tx=860,tw=W-tx-100;x.textAlign="left";x.textBaseline="middle";
-  x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText("01  ·  ABOUT",tx,82);
+  x.font="500 30px "+FM;x.fillStyle="#d4a86a";if(HE){x.textAlign="right";x.fillText("01  ·  אודות",tx+tw,82);x.textAlign="left"}else x.fillText(L("01  ·  ABOUT","01  ·  אודות"),tx,82);
   x.font="400 50px "+FB;x.fillStyle="#cfcac2";let y=170;aboutP.forEach(t=>{y=wrapT(x,t,tx,y,tw,66)+18});
 }
 function buildAbout(s,z0){
@@ -325,19 +328,19 @@ function drawBoard(x,W,H){
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#202225");g.addColorStop(1,"#16171a");x.fillStyle=g;x.fillRect(0,0,W,H);   /* slate */
   for(let i=0;i<9;i++){x.fillStyle="rgba(255,255,255,"+(.018+rnd()*.02)+")";x.beginPath();x.ellipse(rnd()*W,rnd()*H,120+rnd()*260,30+rnd()*60,rnd()*3,0,7);x.fill()}
   for(let i=0;i<500;i++){x.fillStyle="rgba(255,255,255,"+(rnd()*.05)+")";x.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1)}
-  const CH="Caveat,'Segoe Print','Bradley Hand',cursive",wob=()=>(rnd()-.5)*3;
+  const CH="Caveat,'Amatic SC','Segoe Print','Bradley Hand',cursive",wob=()=>(rnd()-.5)*3;
   const line=(x1,y1,x2,y2,col,w)=>{x.strokeStyle=col;x.lineWidth=w||5;x.lineCap="round";x.beginPath();x.moveTo(x1,y1);for(let i=1;i<=8;i++)x.lineTo(x1+(x2-x1)*i/8+wob(),y1+(y2-y1)*i/8+wob());x.stroke()};
   const rect=(a,b,w,h,col)=>{line(a,b,a+w,b,col);line(a+w,b,a+w,b+h,col);line(a+w,b+h,a,b+h,col);line(a,b+h,a,b,col)};
   x.shadowColor="rgba(255,255,255,.35)";x.shadowBlur=3;x.textBaseline="middle";x.textAlign="left";
-  x.font="700 128px "+CH;x.fillStyle="#efe9dd";x.fillText("Education",70,100);
+  x.font="700 128px "+CH;x.fillStyle="#efe9dd";x.fillText(L("Education","השכלה"),70,100);
   line(70,170,560,166,"#d4a86a",6);line(70,184,430,182,"#d4a86a",4);
   x.strokeStyle="#efe9dd";x.lineWidth=5;x.beginPath();x.moveTo(690,70);x.lineTo(770,40);x.lineTo(850,70);x.lineTo(770,100);x.closePath();x.stroke();
   x.beginPath();x.moveTo(720,86);x.lineTo(720,118);x.quadraticCurveTo(770,138,820,118);x.lineTo(820,86);x.stroke();line(850,70,850,120,"#d4a86a",5);
-  x.font="600 52px "+CH;x.fillStyle="#b9b2a6";x.fillText("DevOps and cyber, step by step",900,100);
+  x.font="600 52px "+CH;x.fillStyle="#b9b2a6";x.fillText(L("DevOps and cyber, step by step","DevOps וסייבר, צעד אחר צעד"),900,100);
   const cols=[
-   {c:"#b4bcc6",y:"2017 – 2020",i:"INT",t:"Cybersecurity Practitioner",n:["graduated with distinction","Windows Server 2016 (2018)","MCSA (2017)"]},
-   {c:"#b3c2b6",y:"2021",i:"ITQ & Ministry of Innovation",t:"Cyber Security Hands-On Bootcamp",n:["Windows Server 2019","Cisco CCNA v7.0","Linux Essentials, CyberOps","IBM QRadar, Check Point R80"]},
-   {c:"#d9b47a",y:"2022",i:"SELA",t:"DevOps Bootcamp",n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]}];
+   {c:"#b4bcc6",y:"2017 – 2020",i:"INT",t:"Cybersecurity Practitioner",n:[L("graduated with distinction","סיום בהצטיינות"),"Windows Server 2016 (2018)","MCSA (2017)"]},
+   {c:"#b3c2b6",y:"2021",i:L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),t:L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),n:["Windows Server 2019","Cisco CCNA v7.0","Linux Essentials, CyberOps","IBM QRadar, Check Point R80"]},
+   {c:"#d9b47a",y:"2022",i:"SELA",t:L("DevOps Bootcamp","בוטקאמפ DevOps"),n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]}];
   cols.forEach((c,k)=>{const cx=70+k*600,cy=230,cw=540,ch=530;rect(cx,cy,cw,ch,c.c);
     x.fillStyle=c.c;x.font="700 88px "+CH;x.fillText(c.y,cx+30,cy+70);
     let fs=60;x.font="700 "+fs+"px "+CH;while(x.measureText(c.i).width>cw-60&&fs>34){fs-=2;x.font="700 "+fs+"px "+CH}
@@ -381,7 +384,7 @@ function buildEducation(s,z0){
   /* credenza with the display books, globe and banker's lamp */
   S3.add(mk(new B(.5,.7,3.9),wood,X(.3),.35,z0),mk(new B(.56,.04,3.96),woodL,X(.3),.72,z0));
   [-1,0,1].forEach(k=>S3.add(mk(new B(.012,.24,1.1),std(0x3a2a20,{roughness:.5}),X(.56),.4,z0+k*1.3),mk(new B(.016,.025,.22),brass,X(.572),.46,z0+k*1.3)));
-  [["DevOps Bootcamp","SELA","2022","#1d2b4a"],["Cyber Security Hands-On Bootcamp","ITQ & Ministry of Innovation","2021","#1f4a3d"],["Cybersecurity Practitioner","INT","2019 – 2020","#5a1f2e"],["Windows Server 2016","INT","2018","#2f3b4f"],["MCSA","INT","2017","#8a6a24"],["Cisco CCNA v7.0","Networking","2021","#24364f"]].forEach((b,i)=>{
+  [[L("DevOps Bootcamp","בוטקאמפ DevOps"),"SELA","2022","#1d2b4a"],[L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),"2021","#1f4a3d"],["Cybersecurity Practitioner","INT","2019 – 2020","#5a1f2e"],["Windows Server 2016","INT","2018","#2f3b4f"],["MCSA","INT","2017","#8a6a24"],["Cisco CCNA v7.0","Networking","2021","#24364f"]].forEach((b,i)=>{
     const g=new THREE.Group();g.position.set(X(.3),.95,z0+(i-2.5)*.55);g.rotation.y=ry;
     const cov=new THREE.MeshBasicMaterial({map:coverTex(b[0],b[1],b[2],b[3],"#d9b66a")}),side=std(parseInt(b[3].slice(1),16),{roughness:.7}),pg=std(0xe9e2d0,{roughness:.9});
     const bk=new THREE.Mesh(new THREE.BoxGeometry(.3,.42,.045),[pg,side,pg,pg,cov,side]);bk.rotation.x=-.14;g.add(bk);S3.add(g)});
@@ -409,7 +412,7 @@ function buildEducation(s,z0){
     x.fillStyle="#b08d3c";x.beginPath();x.arc(W-86,H-82,30,0,7);x.fill();x.fillStyle="#f6f1e4";x.beginPath();x.arc(W-86,H-82,22,0,7);x.fill();x.fillStyle="#b08d3c";x.font="700 26px "+FD;x.fillText("★",W-86,H-80)});
   const hangCard=(zw,dIn,u,y,map,w,h)=>{S3.add(mk(new B(w+.08,h+.08,.03),std(0x2a1f18,{roughness:.5}),X(u),y,zw+dIn*.015),mk(new B(.4,.02,.06),glow(0xffd9a0),X(u),y+h/2+.1,zw+dIn*.04));
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color:0xd8d8d8}));pl.position.set(X(u),y,zw+dIn*.034);pl.rotation.y=dIn===1?0:Math.PI;S3.add(pl)};
-  const EC=[["SELA","DevOps Bootcamp","2022",""],["ITQ & Ministry of Innovation","Cyber Security Hands-On Bootcamp","2021",""],["INT","Cybersecurity Practitioner","2019 – 2020","Graduated with distinction"],["INT","Windows Server 2016","2018",""],["INT","MCSA","2017",""]];
+  const EC=[["SELA",L("DevOps Bootcamp","בוטקאמפ DevOps"),"2022",""],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),"2021",""],["INT","Cybersecurity Practitioner","2019 – 2020",L("Graduated with distinction","סיום בהצטיינות")],["INT","Windows Server 2016","2018",""],["INT","MCSA","2017",""]];
   EC.slice(0,3).forEach((e,i)=>hangCard(z0-3.5,1,1.09+i*.62,1.85,cardTex(e[0],e[1],e[2],e[3]),.54,.405));
   EC.slice(3).forEach((e,i)=>hangCard(z0+3.5,-1,1.09+i*.62,1.85,cardTex(e[0],e[1],e[2],e[3]),.54,.405));
   const ck=tex(256,256,(x,W,H)=>{x.fillStyle="#f3ecdc";x.beginPath();x.arc(128,128,124,0,7);x.fill();x.strokeStyle="#1d2a3a";x.fillStyle="#1d2a3a";for(let i=0;i<12;i++){const a=i*Math.PI/6;x.lineWidth=i%3?3:6;x.beginPath();x.moveTo(128+Math.sin(a)*100,128-Math.cos(a)*100);x.lineTo(128+Math.sin(a)*114,128-Math.cos(a)*114);x.stroke()}
@@ -440,10 +443,10 @@ function skillsRoom(s,z0){
   const wash=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.72),new THREE.MeshBasicMaterial({map:tex(8,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(255,227,194,.55)");g.addColorStop(.35,"rgba(255,227,194,.12)");g.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.6}));
   wash.position.set(inX(.1),1.5,z0);wash.rotation.y=ry;S3.add(wash);
   /* heading set onto the plaster band above the slats, left-aligned with the wall's visible left end */
-  const por=innerWidth<innerHeight,sub=skills.length+" AREAS  ·  THE TOOLKIT";   /* portrait phones: centred over the dial, clear of the back button */
+  const por=innerWidth<innerHeight,sub=skills.length+L(" AREAS  ·  THE TOOLKIT"," תחומים  ·  ארגז הכלים");   /* portrait phones: centred over the dial, clear of the back button */
   const hd=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.56),new THREE.MeshBasicMaterial({map:tex(1088,180,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="left";
-    const f1="600 "+Math.round(H*.56)+"px "+FD,f2="500 "+Math.round(H*.15)+"px "+FM;x.font=f1;const w=x.measureText("Skills").width;x.font=f2;const x0=por?(W-(w+34+x.measureText(sub).width))/2:4;
-    x.font=f1;x.fillStyle="#efebe4";x.fillText("Skills",x0,H*.62);x.font=f2;x.fillStyle="#d4a86a";x.fillText(sub,x0+w+34,H*.6)}),transparent:true,depthWrite:false}));
+    const f1="600 "+Math.round(H*.56)+"px "+FD,f2="500 "+Math.round(H*.15)+"px "+FM;x.font=f1;const w=x.measureText(L("Skills","כישורים")).width;x.font=f2;const ws=x.measureText(sub).width,x0=por?(W-(w+34+ws))/2:4;
+    if(HE){x.font=f2;x.fillStyle="#d4a86a";x.fillText(sub,x0,H*.6);x.font=f1;x.fillStyle="#efebe4";x.fillText("כישורים",x0+ws+34,H*.62)}else{x.font=f1;x.fillStyle="#efebe4";x.fillText("Skills",x0,H*.62);x.font=f2;x.fillStyle="#d4a86a";x.fillText(sub,x0+w+34,H*.6)}}),transparent:true,depthWrite:false}));
   hd.position.set(inX(.012),3.26,por?z0:z0-s*1.6);hd.rotation.y=ry;if(!por)S3.add(hd);   /* portrait phones: the panel title below does this job; the wall band sits under the HUD */
   /* side wall on the view's left: a walnut shelf with a few objects, and a framed print above it */
   const LZ0=z0-s*3.5,iz=v=>LZ0+s*v,ryw=s===1?0:Math.PI,walnut=std(0x3f2e23,{roughness:.5}),brass=std(0xd4a86a,{metalness:.85,roughness:.3});
@@ -464,15 +467,15 @@ function skillsRoom(s,z0){
   chart.pctx=pcv.getContext("2d");chart.pt=new THREE.CanvasTexture(pcv);chart.pt.anisotropy=R.capabilities.getMaxAnisotropy();
   const proj=new THREE.Mesh(new THREE.PlaneGeometry(PW,PH),new THREE.MeshBasicMaterial({map:chart.pt,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
   proj.position.set(PX,PY,PZ);proj.rotation.y=ryw;S3.add(proj);chart.proj=proj;chart.pw={s,PW,PH,PY,PZ};
-  const L=new THREE.Vector3(s*7.1,3.32,z0+s*.4);                                                                 /* lens, under the ceiling */
-  const pj=new THREE.Group();pj.position.copy(L);pj.lookAt(PX,PY,PZ);S3.add(pj);chart.pj=pj;chart.lens=L;
+  const LP=new THREE.Vector3(s*7.1,3.32,z0+s*.4);                                                                 /* lens, under the ceiling */
+  const pj=new THREE.Group();pj.position.copy(LP);pj.lookAt(PX,PY,PZ);S3.add(pj);chart.pj=pj;chart.lens=LP;
   pj.add(mk(new B(.34,.13,.3),std(0x1a1b1f,{roughness:.6,metalness:.3}),0,0,-.12),mk(new THREE.CylinderGeometry(.045,.05,.06,24),std(0x0c0d0f,{roughness:.3,metalness:.6}),0,0,.04));
   pj.children[1].rotation.x=Math.PI/2;
   pj.add(mk(new THREE.CircleGeometry(.036,24),new THREE.MeshBasicMaterial({color:0xffe9cc}),0,0,.071));
-  box(.02,3.6-3.39,.02,L.x,3.39+(3.6-3.39)/2,L.z-s*.12,std(0x141518,{metalness:.5,roughness:.4}));           /* ceiling rod */
+  box(.02,3.6-3.39,.02,LP.x,3.39+(3.6-3.39)/2,LP.z-s*.12,std(0x141518,{metalness:.5,roughness:.4}));           /* ceiling rod */
   /* the beam: a faint pyramid of light from the lens to the image corners */
   const cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>new THREE.Vector3(PX+u*PW/2,PY+v*PH/2,PZ)),bp=[];
-  for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];bp.push(L.x,L.y,L.z,a.x,a.y,a.z,b.x,b.y,b.z)}
+  for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];bp.push(LP.x,LP.y,LP.z,a.x,a.y,a.z,b.x,b.y,b.z)}
   const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));
   chart.beam=new THREE.Mesh(bg,new THREE.MeshBasicMaterial({color:0xffe3c2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));S3.add(chart.beam);
   drawProj(-1);   /* placed by placeProj(), which size() runs at start-up and on resize */
@@ -482,23 +485,23 @@ function skillsRoom(s,z0){
 function placeProj(){const P=chart.pw;if(!P)return;const s=P.s,a=innerWidth/innerHeight,th=Math.tan((innerWidth<innerHeight?82:70)*Math.PI/360);
   const lat=Math.abs(P.PZ-stops[rooms.skills.idx]),xVis=Math.abs(camX("skills"))+lat/(th*a);   /* first x on the wall that is on screen */
   const ax=Math.max(5.4,Math.min(7.6,xVis+.14+P.PW/2)),PX=s*ax;chart.proj.position.x=PX;chart.pj.lookAt(PX,P.PY,P.PZ);
-  const L=chart.lens,cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>[PX+u*P.PW/2,P.PY+v*P.PH/2,P.PZ]),pos=chart.beam.geometry.attributes.position;
-  for(let i=0;i<4;i++){const c=cs[i],d=cs[(i+1)%4];pos.setXYZ(i*3,L.x,L.y,L.z);pos.setXYZ(i*3+1,c[0],c[1],c[2]);pos.setXYZ(i*3+2,d[0],d[1],d[2])}
+  const LP=chart.lens,cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>[PX+u*P.PW/2,P.PY+v*P.PH/2,P.PZ]),pos=chart.beam.geometry.attributes.position;
+  for(let i=0;i<4;i++){const c=cs[i],d=cs[(i+1)%4];pos.setXYZ(i*3,LP.x,LP.y,LP.z);pos.setXYZ(i*3+1,c[0],c[1],c[2]);pos.setXYZ(i*3+2,d[0],d[1],d[2])}
   pos.needsUpdate=true;chart.beam.geometry.computeBoundingSphere()}
 /* the projected "slide": a soft lit field, then the skill (or an idle prompt) set large enough to read at the wall's angle */
 function drawProj(i){const x=chart.pctx,W=1024,H=576;if(!x)return;x.clearRect(0,0,W,H);
   const g=x.createRadialGradient(W/2,H/2,60,W/2,H/2,W*.62);g.addColorStop(0,"rgba(255,238,214,.085)");g.addColorStop(1,"rgba(255,238,214,.02)");x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.textAlign="left";x.textBaseline="alphabetic";const N=String(skills.length).padStart(2,"0");
+  const X0=HE?W-84:84,X1=HE?W-124:124;x.direction=HE?"rtl":"ltr";x.textAlign=HE?"right":"left";x.textBaseline="alphabetic";const N=String(skills.length).padStart(2,"0");   /* Hebrew: right-aligned */
   if(i>=0){const n=skills[i][0],d=skills[i][1];
-    x.font="500 34px "+FM;x.fillStyle="#d4a86a";x.fillText("SKILL  "+String(i+1).padStart(2,"0")+" / "+N,84,130);
-    x.fillStyle="#"+skCol(i).clone().lerp(new THREE.Color(0xffffff),.35).getHexString();x.fillRect(84,168,8,236);
+    x.font="500 34px "+FM;x.fillStyle="#d4a86a";x.fillText(L("SKILL  ","כישור  ")+String(i+1).padStart(2,"0")+" / "+N,X0,130);
+    x.fillStyle="#"+skCol(i).clone().lerp(new THREE.Color(0xffffff),.35).getHexString();x.fillRect(HE?W-92:84,168,8,236);
     let fs=118;x.font="600 "+fs+"px "+FD;while(x.measureText(n).width>W-200&&fs>60){fs-=4;x.font="600 "+fs+"px "+FD}
-    x.fillStyle="#f4efe7";x.fillText(n,124,272);
+    x.fillStyle="#f4efe7";x.fillText(n,X1,272);
     x.font="400 44px "+FB;x.fillStyle="rgba(236,232,225,.82)";
-    const ws=d.split(" ");let ln="",y=352;for(const w of ws){const t=ln?ln+" "+w:w;if(x.measureText(t).width>W-220){x.fillText(ln,124,y);y+=58;ln=w}else ln=t}x.fillText(ln,124,y)}
-  else{x.font="500 34px "+FM;x.fillStyle="#d4a86a";x.fillText("SKILLS  ·  "+N+" AREAS",84,130);
-    x.font="600 96px "+FD;x.fillStyle="rgba(244,239,231,.8)";x.fillText("Hover a skill",84,262);
-    x.font="400 42px "+FB;x.fillStyle="rgba(236,232,225,.55)";x.fillText("Its tools are projected here.",84,340)}
+    const ws=d.split(" ");let ln="",y=352;for(const w of ws){const t=ln?ln+" "+w:w;if(x.measureText(t).width>W-220){x.fillText(ln,X1,y);y+=58;ln=w}else ln=t}x.fillText(ln,X1,y)}
+  else{x.font="500 34px "+FM;x.fillStyle="#d4a86a";x.fillText(L("SKILLS  ·  "+N+" AREAS","כישורים  ·  "+N+" תחומים"),X0,130);
+    x.font="600 96px "+FD;x.fillStyle="rgba(244,239,231,.8)";x.fillText(L("Hover a skill","בחרו כישור"),X0,262);
+    x.font="400 42px "+FB;x.fillStyle="rgba(236,232,225,.55)";x.fillText(L("Its tools are projected here.","הכלים שלו יוקרנו כאן."),X0,340)}
   chart.pt.needsUpdate=true}
 function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
   if(id==="about"){buildAbout(rooms[id].side==="L"?-1:1,stops[rooms[id].idx]);return}
@@ -519,8 +522,8 @@ function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
     const core=mk(new THREE.SphereGeometry(.1,32,24),glow(0xffe3c2),0,1.75,0),coreH=new THREE.Sprite(new THREE.SpriteMaterial({map:poolT,color:0xffd8a8,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
     coreH.scale.set(1.1,1.1,1);coreH.position.set(0,1.75,0);g.add(r1,r2,core,coreH);
     if(!calm)anim.push(t=>{r1.rotation.y=t*.32;r1.rotation.x=Math.sin(t*.21)*.25;r2.rotation.z=t*.27;coreH.material.opacity=.5+Math.sin(t*1.4)*.08});
-    const wt=new THREE.Mesh(new THREE.PlaneGeometry(3,.93),new THREE.MeshBasicMaterial({map:tex(768,238,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="left";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText("Let’s talk.",6,H*.6);
-      c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.085)+"px "+FM;c2.fillText("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN",10,H*.86)}),transparent:true,depthWrite:false}));
+    const wt=new THREE.Mesh(new THREE.PlaneGeometry(3,.93),new THREE.MeshBasicMaterial({map:tex(768,238,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="left";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText(L("Let’s talk.","בואו נדבר."),6,H*.6);
+      c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.085)+"px "+FM;c2.fillText(L("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN","הפרויקט הבא  ·  התפקיד הבא  ·  LINKEDIN"),10,H*.86)}),transparent:true,depthWrite:false}));
     wt.position.set(x+2.55,2.62,-38.5);S3.add(wt)}   /* right of the centrepiece, clear of the rings and the side panel */
   place(g,x,z);rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
 Object.entries(rooms).forEach(([id,r])=>{
@@ -537,7 +540,7 @@ const ORDER=["about","skills","projects","education","contact"],LZ=30,DSP=3.4,LW
 const DX=ORDER.map((_,i)=>(i-(ORDER.length-1)/2)*DSP);   /* door centres along the wall, left to right */
 /* text set straight onto the wall: a transparent canvas label, no backing board */
 function label(w,h,draw){return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex(Math.round(w*256),Math.round(h*256),draw),transparent:true,depthWrite:false}))}
-const spaced=(x,t,cx,y,gap)=>{const ch=[...t],ws=ch.map(c=>x.measureText(c).width),tw=ws.reduce((a,b)=>a+b,0)+gap*(ch.length-1);let px=cx-tw/2;x.textAlign="left";ch.forEach((c,i)=>{x.fillText(c,px,y);px+=ws[i]+gap})};
+const spaced=(x,t,cx,y,gap)=>{if(HE){x.textAlign="center";x.fillText(t,cx,y);return}const ch=[...t],ws=ch.map(c=>x.measureText(c).width),tw=ws.reduce((a,b)=>a+b,0)+gap*(ch.length-1);let px=cx-tw/2;x.textAlign="left";ch.forEach((c,i)=>{x.fillText(c,px,y);px+=ws[i]+gap})};
 const LX={slots:[]};   /* lobby: handles the intro, ambient effects and exploration marks animate (see lobbyFx) */
 /* a free quad from four corners (near-left, near-right, far-left, far-right); v runs 1 at the near edge to 0 at the far edge */
 function quad(a,b,c,d,m){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute([...a,...b,...c,...d],3));g.setAttribute("uv",new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();const o=new THREE.Mesh(g,m);S3.add(o);return o}
@@ -576,9 +579,9 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
   const wash=new THREE.Mesh(new THREE.PlaneGeometry(LW,LH-.24),new THREE.MeshBasicMaterial({map:tex(8,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(255,227,194,.6)");g.addColorStop(.3,"rgba(255,227,194,.18)");g.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=g;x.fillRect(0,0,W,H)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.55}));
   wash.position.set(0,(LH-.24)/2,LZ+.205);S3.add(wash);LX.wash=wash;
   /* name, set into the wall above the doors */
-  const nm=label(9,2.1,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="center";x.fillStyle="#efebe4";x.font="600 "+Math.round(H*.4)+"px "+FD;x.fillText("Gil Shwartz",W/2,H*.52);
+  const nm=label(9,2.1,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="center";x.fillStyle="#efebe4";x.font="600 "+Math.round(H*.4)+"px "+FD;x.fillText(L("Gil Shwartz","גיל שוורץ"),W/2,H*.52);
     x.fillStyle="rgba(255,255,255,.22)";x.fillRect(W/2-H*.22,H*.64,H*.44,2);
-    x.fillStyle=ACC;x.font="500 "+Math.round(H*.085)+"px "+FM;spaced(x,"DEVOPS ENGINEER",W/2,H*.83,H*.045)});
+    x.fillStyle=ACC;x.font="500 "+Math.round(H*.085)+"px "+FM;spaced(x,L("DEVOPS ENGINEER","מהנדס DevOps"),W/2,H*.83,H*.045)});
   nm.position.set(0,5.05,LZ+.21);S3.add(nm);LX.name=nm;
   /* payoff once every room has been explored: a brass line draws across under the name */
   LX.done=box(1,.014,.01,0,5.05-.14*2.1,LZ+.212,new THREE.MeshBasicMaterial({color:ACC}));LX.done.scale.x=.001;
@@ -643,14 +646,14 @@ function lobbyPose(){const g=lobbyGeo(),x=DX[St.focus];return[g.mx>0?Math.max(-g
 const fineP=matchMedia("(hover:hover) and (pointer:fine)").matches,K=k=>"<kbd>"+k+"</kbd>",DOT='<span class="dot"></span>';
 function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR||(tr&&tr.id);
   const showB=!!inR&&!busy;rb.classList.toggle("on",showB);rb.tabIndex=showB?0:-1;rb.setAttribute("aria-hidden",showB?"false":"true");   /* back button: rooms only */
-  const hintR={skills:"Drag the chart to rotate it",projects:"Click a screen to see its slides"}[inR];
+  const hintR={skills:L("Drag the chart to rotate it","גררו את הגלגל כדי לסובב אותו"),projects:L("Click a screen to see its slides","לחצו על מסך כדי לראות את המצגת")}[inR];
   const p=inR?(fineP&&hintR?hintR:"")
-    :fineP?K("←")+K("→")+" Choose a door"+DOT+K("↵")+" Enter <b>"+f+"</b>"+DOT+"or click any door":"Drag to look along the wall"+DOT+"Tap a door to enter";
+    :fineP?K("←")+K("→")+L(" Choose a door"," בחרו דלת")+DOT+K("↵")+"<span>"+L("Enter ","כניסה ל")+"<b>"+f+"</b></span>"+DOT+L("or click any door","או לחצו על דלת"):L("Drag to look along the wall","גררו כדי לסייר לאורך הקיר")+DOT+L("Tap a door to enter","הקישו על דלת כדי להיכנס");
   /* phones: lobby door buttons (prev / enter / next); hidden in rooms and while passing through a door */
   const showN=!fineP&&!inR&&!busy;lnav.classList.toggle("on",showN);lnav.setAttribute("aria-hidden",showN?"false":"true");lnav.querySelectorAll("button").forEach(b=>b.tabIndex=showN?0:-1);
   $("#lnn").textContent=f;$("#lnp").disabled=St.focus===0;$("#lnx").disabled=St.focus===ORDER.length-1;
   $("#prompt").innerHTML=p;document.querySelectorAll("#jump button").forEach(b=>b.classList.toggle("on",b.dataset.r===tgt))}
-function enter(id){St.room=id;$("#pk").textContent="Room "+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",id==="about");if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!(id==="about"&&innerWidth>700))document.body.classList.add("panelopen")},800);ui()}
+function enter(id){St.room=id;sheet(1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",id==="about");if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!(id==="about"&&innerWidth>700))document.body.classList.add("panelopen")},800);ui()}
 function leave(){St.room=null;clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
 const snap=p=>{MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=p[2]};
 /* the change of place itself, done while the screen is dark */
@@ -669,8 +672,9 @@ const goRoom=go;
 function up(){if(!St.room)go(ORDER[St.focus])}
 function down(){if(St.room)go(null)}
 /* arrow keys / door buttons move the selection; they also take the highlight back from a resting mouse hover */
-function left(){if(!St.room&&!tr&&St.focus>0){St.focus--;St.hover=-1;ui()}}
-function right(){if(!St.room&&!tr&&St.focus<ORDER.length-1){St.focus++;St.hover=-1;ui()}}
+const buzz=()=>{try{if(!fineP&&navigator.vibrate)navigator.vibrate(8)}catch(_){}};   /* a light tick on phones (Android) when the door changes */
+function left(){if(!St.room&&!tr&&St.focus>0){St.focus--;St.hover=-1;buzz();ui()}}
+function right(){if(!St.room&&!tr&&St.focus<ORDER.length-1){St.focus++;St.hover=-1;buzz();ui()}}
 rb.onclick=down;$("#bk").onclick=down;$("#lnp").onclick=left;$("#lnx").onclick=right;$("#lne").onclick=up;
 $("#jump").onclick=e=>{const b=e.target.closest("[data-r]");if(b)goRoom(b.dataset.r)};
 on(window,"keydown",e=>{
@@ -688,8 +692,8 @@ function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]
 const sv=$("#sv"),svimg=$("#svimg"),svfig=$("#svfig"),svth=$("#svth");let svP=-1,svK=0,svRet=null,svSw=null,svTok=0,svHideT=0;
 const svHas=i=>i>=0&&i<projects.length&&projects[i].sl&&projects[i].sl.length;
 const svNear=(i,d)=>{for(let j=i+d;j>=0&&j<projects.length;j+=d)if(svHas(j))return j;return -1};
-function svLoad(i){const p=projects[i];sv.style.setProperty("--c",tvCol(i));$("#svk").textContent="Project "+(i+1)+" of "+projects.length;$("#svt").textContent=p.t;
-  svth.innerHTML=p.sl.map((u,k)=>`<button data-k="${k}" aria-label="Slide ${k+1}"><img src="${u}" alt="" loading="lazy" draggable="false"></button>`).join("");
+function svLoad(i){const p=projects[i];sv.style.setProperty("--c",tvCol(i));$("#svk").textContent=L("Project ","פרויקט ")+(i+1)+L(" of "," מתוך ")+projects.length;$("#svt").textContent=p.t;
+  svth.innerHTML=p.sl.map((u,k)=>`<button data-k="${k}" aria-label="${L("Slide","שקף")} ${k+1}"><img src="${u}" alt="" loading="lazy" draggable="false"></button>`).join("");
   p.sl.forEach(u=>{new Image().src=u});
   const pp=svNear(i,-1),np=svNear(i,1);
   $("#svpp").hidden=pp<0;$("#svnp").hidden=np<0;
@@ -699,13 +703,13 @@ function svShow(d){const p=projects[svP],s=p.sl,n=s.length,tok=++svTok,last=svK=
   $("#svn").textContent=(svK+1)+" / "+n;$("#svpr").style.width=((svK+1)/n*100)+"%";
   svth.querySelectorAll("button").forEach((b,k)=>{const on=k===svK;b.classList.toggle("on",on);if(on){b.setAttribute("aria-current","true");b.scrollIntoView({block:"nearest",inline:"center",behavior:calm?"auto":"smooth"})}else b.removeAttribute("aria-current")});
   $("#svp").disabled=svK===0&&pp<0;$("#svq").disabled=last&&np<0;
-  $("#svp").setAttribute("aria-label",svK===0&&pp>=0?"Previous project: "+projects[pp].t:"Previous slide");
-  $("#svq").setAttribute("aria-label",last&&np>=0?"Next project: "+projects[np].t:"Next slide");
+  $("#svp").setAttribute("aria-label",svK===0&&pp>=0?L("Previous project: ","הפרויקט הקודם: ")+projects[pp].t:L("Previous slide","השקף הקודם"));
+  $("#svq").setAttribute("aria-label",last&&np>=0?L("Next project: ","הפרויקט הבא: ")+projects[np].t:L("Next slide","השקף הבא"));
   $("#svnp").classList.toggle("hot",last&&np>=0);
-  $("#svend").textContent=last&&np>=0?"Next: "+projects[np].t+" ›":"";$("#svend").classList.toggle("on",last&&np>=0);
+  $("#svend").textContent=last&&np>=0?L("Next: ","הבא: ")+projects[np].t+" ›":"";$("#svend").classList.toggle("on",last&&np>=0);
   svfig.classList.add("loading");
   const im=new Image();im.src=s[svK];(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>{if(tok!==svTok)return;
-    svimg.src=s[svK];svimg.alt=p.t+", slide "+(svK+1)+" of "+n;svfig.classList.remove("loading");
+    svimg.src=s[svK];svimg.alt=p.t+L(", slide ",", שקף ")+(svK+1)+L(" of "," מתוך ")+n;svfig.classList.remove("loading");
     if(d&&!calm&&svimg.animate)svimg.animate([{opacity:0,transform:`translateX(${d*40}px) scale(.985)`},{opacity:1,transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"})})}
 function svGo(d){const n=projects[svP].sl.length;
   if(svK+d>=0&&svK+d<n){svK+=d;svShow(d);return}
@@ -725,7 +729,7 @@ function svKey(e){const k=e.key;
   else if(k==="f"||k==="F"){if(!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();svFull()}}
   else if(k==="Tab"){const f=[...sv.querySelectorAll("button")].filter(b=>!b.disabled&&!b.hidden&&b.offsetParent),j=f.indexOf(document.activeElement);if(!f.length)return;e.preventDefault();f[(j+(e.shiftKey?-1:1)+f.length)%f.length].focus()}}
 if(!document.fullscreenEnabled)$("#svf").hidden=true;
-on(document,"fullscreenchange",()=>{$("#svf").setAttribute("aria-label",document.fullscreenElement?"Exit full screen":"Full screen")});
+on(document,"fullscreenchange",()=>{$("#svf").setAttribute("aria-label",document.fullscreenElement?L("Exit full screen","יציאה ממסך מלא"):L("Full screen","מסך מלא"))});
 $("#svx").onclick=closeSlides;$("#svf").onclick=svFull;$("#svp").onclick=()=>svGo(-1);$("#svq").onclick=()=>svGo(1);
 $("#svpp").onclick=e=>{const j=+e.currentTarget.dataset.i;if(j>=0)openSlides(j)};$("#svnp").onclick=e=>{const j=+e.currentTarget.dataset.i;if(j>=0)openSlides(j)};
 svth.onclick=e=>{const b=e.target.closest("[data-k]");if(b)svTo(+b.dataset.k)};
@@ -757,10 +761,15 @@ $("#c").addEventListener("pointerup",e=>{const s=lsw,dragged=drag.on||drag.moved
 $("#c").addEventListener("pointercancel",()=>{lsw=null;if(!fineP)dragEnd()});
 $("#c").addEventListener("pointerup",endDrag);$("#c").addEventListener("pointercancel",()=>{chart.drag=null});
 $("#c").addEventListener("pointerleave",()=>{hoverTV=-1;St.hover=-1;if(St.room==="skills"&&!chart.drag)chart.hover=-1});
-$("#pb").addEventListener("mouseover",e=>{if(St.room==="skills"){const r=e.target.closest(".sk");chart.hover=r?+r.dataset.i:-1}
+$("#pb").addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;if(St.room==="skills"){const r=e.target.closest(".sk");chart.hover=r?+r.dataset.i:-1}
   if(St.room==="projects"){const c=e.target.closest(".card[data-i]");hoverTV=c?+c.dataset.i:-1}});
-$("#pb").addEventListener("mouseleave",()=>{chart.hover=-1;hoverTV=-1});
-$("#pb").addEventListener("click",e=>{const b=e.target.closest("[data-sv]");if(b){openSlides(+b.dataset.sv);return}const r=e.target.closest(".sk");if(r&&St.room==="skills")toggleSel(+r.dataset.i)});
+$("#pb").addEventListener("pointerleave",e=>{if(e.pointerType!=="mouse")return;chart.hover=-1;hoverTV=-1});
+function pbAct(el){const b=el.closest("[data-sv]");if(b){openSlides(+b.dataset.sv);return true}const r=el.closest(".sk");if(r&&St.room==="skills"){toggleSel(+r.dataset.i);return true}return false}
+let pbTap=null,pbSkip=0;
+$("#pb").addEventListener("pointerdown",e=>{pbTap=e.pointerType==="mouse"?null:{x:e.clientX,y:e.clientY,t:performance.now()}});
+$("#pb").addEventListener("pointerup",e=>{const s=pbTap;pbTap=null;if(!s||Math.hypot(e.clientX-s.x,e.clientY-s.y)>10||performance.now()-s.t>700)return;if(pbAct(e.target))pbSkip=performance.now()+700});
+$("#pb").addEventListener("pointercancel",()=>{pbTap=null});
+$("#pb").addEventListener("click",e=>{if(performance.now()<pbSkip&&(e.target.closest("[data-sv]")||e.target.closest(".sk")))return;pbAct(e.target)});
 
 /* per-frame effects for the chart and the TVs */
 function fx(t){
@@ -836,13 +845,28 @@ function dragMove(e){if(drag.id!==e.pointerId||St.room||tr)return;const dx=e.cli
 function dragEnd(){if(!drag.on){drag.id=-1;return}const proj=drag.x+drag.v*.28;let b=0;DX.forEach((x,i)=>{if(Math.abs(x-proj)<Math.abs(DX[b]-proj))b=i});
   MA.x=drag.x;drag.on=false;drag.id=-1;if(b!==St.focus){St.focus=b;ui()}}
 
+/* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
+let shS=1,shD=null;
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");if(shS===0)panel.scrollTop=0}
+const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false}};
+on(panel,"pointerdown",shGrab);
+on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
+on(panel,"pointerup",e=>{const d=shD;shD=null;if(!d)return;const dy=e.clientY-d.y;
+  if(Math.abs(dy)>36)sheet(shS+(dy<0?1:-1));else if(!d.moved&&e.target.closest(".sh,.kick,h2"))sheet(shS===0?1:0)});
+on(panel,"pointercancel",()=>{shD=null});
+/* adaptive resolution: averages frame time over ~1.5 s once the intro is over; below ~40 fps it lowers the pixel ratio a step */
+let pfN=0,pfS=0,pfT0=-1;
+function perf(t,raw){if(QPIN||dprQ<=1||document.hidden||tr||svP>=0)return;if(pfT0<0)pfT0=t;if(t-pfT0<3.5)return;
+  if(raw>0&&raw<.5){pfN++;pfS+=raw}if(pfN<90)return;const avg=pfS/pfN;pfN=0;pfS=0;
+  if(avg>1/40){dprQ=Math.max(1,Math.round((dprQ-.25)*4)/4);size()}}
+
 /* ---------- loop ---------- */
 let baseFov=70,voC=0,voY=0;
-function size(){R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix()}
+function size(){R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix()}
 size();on(window,"resize",size);
 /* two cascaded smoothing stages give every move a soft start and a soft stop, whatever the frame rate */
 const MA={x:0,z:0,y:0},MB={x:0,z:0,y:0},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
-function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/1000,dt=Math.min(.05,Math.max(.001,t-(lastT||t-.016)));lastT=t;
+function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/1000,dt=Math.min(.05,Math.max(.001,t-(lastT||t-.016)));perf(t,now/1000-(lastT||now/1000));lastT=t;
   /* transition: approach (from the lobby) and fade out, swap places, fade in */
   let fo=0;
   if(tr){const e=t-tr.t0;
@@ -859,8 +883,8 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   cam.position.set(MB.x,1.6,MB.z);cam.rotation.y=MB.y;cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
   const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
-  voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */voY+=((po&&innerWidth<=700?Math.min(innerHeight*.52,panel.offsetHeight)+10:0)/2-voY)*vk;
-  if(voC>.5||voY>.5)cam.setViewOffset(innerWidth,innerHeight,voC,voY,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
+  voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?panel.offsetHeight+10-hdr:0)/2-voY)*vk;
+  if(voC>.5||Math.abs(voY)>.5)cam.setViewOffset(innerWidth,innerHeight,voC,voY,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
   cam.updateProjectionMatrix();
   /* lobby doors: the highlighted one opens a crack, the one being entered (or just left) swings wide */
   lobbyFx(t,dt,t00);
@@ -877,6 +901,10 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   fx(t);anim.forEach(f=>f(t));R.render(S3,cam)}
 /* lighting is always "dim" (the soft option and its toggle were removed); the intro scales its fade-in by this too */
 const dim=true;ambL.intensity=.36*.62;hemL.intensity=.42*.62;hallLights.forEach(([l,b])=>l.intensity=b*.62);
+$("#lg").onclick=()=>{if(onLang)onLang(HE?"en":"he",St.room||(tr&&tr.id)||null)};
+if(startRoom&&rooms[startRoom]){introSkip=true;St.focus=ORDER.indexOf(startRoom);swap(startRoom)}   /* language switch: back in the same room, no intro */
+if(HE&&document.fonts)Promise.all(["400","500","600","700"].map(w=>document.fonts.load(w+" 40px Heebo","אבגד"))
+  .concat([document.fonts.load("700 40px 'Amatic SC'","אבגד")])).then(()=>{if(dead)return;allTex.forEach(t=>t.redraw());chart.callSet=-2}).catch(()=>{});
 ui();raf=requestAnimationFrame(frame);
 return dispose;
 
