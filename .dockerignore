@@ -17,8 +17,6 @@ Archive
 Dockerfile
 .dockerignore
 docker-compose.yml
-Pipelines
-K8s
 README.md
 
 # Logs and secrets
