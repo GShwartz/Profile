@@ -3,37 +3,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-
+    image: gil-profile:local
+    # The container listens on 8080 (nginx-unprivileged). Change the left side
+    # (or set HOST_PORT) to publish on a different host port.
     ports:
-      - "8080:80"
-
-    volumes:
-      - ./build:/app/build
-    
-    depends_on:
-      - nginx
-    
+      - "${HOST_PORT:-8080}:8080"
     restart: unless-stopped
-    
-    networks:
-      - gil-network
-
-  nginx:
-    image: nginx:alpine
-    
-    ports:
-      - "80:80"
-    
-    volumes:
-      - ./build:/usr/share/nginx/html
-    
-    restart: unless-stopped
-    
-    networks:
-      - gil-network
-    
-    command: ["nginx", "-g", "daemon off;"]
-
-networks:
-  gil-network:
-    driver: bridge

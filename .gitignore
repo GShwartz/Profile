@@ -35,3 +35,11 @@ desktop.ini
 # Optional: Environment variables
 .env
 .env.*
+
+# Archived (unused) files, kept locally only
+Archive/
+
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
