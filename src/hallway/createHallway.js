@@ -860,7 +860,7 @@ on(panel,"pointerup",e=>{const d=shD;shD=null;if(!d)return;const dy=e.clientY-d.
 on(panel,"pointercancel",()=>{shD=null});
 /* adaptive resolution: averages frame time over ~1.5 s once the intro is over; below ~40 fps it lowers the pixel ratio a step */
 let pfN=0,pfS=0,pfT0=-1;
-function perf(t,raw){if(QPIN||dprQ<=1||document.hidden||tr||svP>=0)return;if(pfT0<0)pfT0=t;if(t-pfT0<3.5)return;
+function perf(t,raw){if(QPIN||dprQ<=1||document.hidden||tr||svP>=0||drag.on){pfN=pfS=0;return}if(pfT0<0)pfT0=t;if(t-pfT0<3.5)return;
   if(raw>0&&raw<.5){pfN++;pfS+=raw}if(pfN<90)return;const avg=pfS/pfN;pfN=0;pfS=0;
   if(avg>1/40){dprQ=Math.max(1,Math.round((dprQ-.25)*4)/4);size()}}
 
@@ -877,6 +877,7 @@ function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
   const d=ldoors[best],u=d.vm.uniforms,i=ORDER.indexOf(best),rp=roomPose(best),yaw=rp[2],mv=Math.min(1,ba/.1);
   R.getDrawingBufferSize(pBuf);const w=Math.max(2,pBuf.x>>1),h=Math.max(2,pBuf.y>>1);if(pRT.width!==w||pRT.height!==h){pRT.setSize(w,h);pLast=null}
   u.res.value.copy(pBuf);u.tMap.value=pRT.texture;
+  if(ba<.3&&!fineP){pLast=null;return}   /* phones: a door that is only ajar shows its hue; a stale view would jitter while the camera pans */
   if(ba<.3&&pLast===best&&(pN++&1)){u.mixv.value=mv;return}
   pT.makeTranslation(-DX[i],-1.6,-LZ);pR.makeRotationY(yaw);pM.makeTranslation(rp[0],1.6,rp[1]).multiply(pR).multiply(pT);
   cam.updateMatrixWorld();pCam.matrix.multiplyMatrices(pM,cam.matrixWorld);pCam.matrixWorld.copy(pCam.matrix);pCam.matrixWorldInverse.copy(pCam.matrixWorld).invert();
@@ -905,7 +906,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   else{const kp=1-Math.exp(-dt/(St.room?.26:.3)),ky=1-Math.exp(-dt/.17);
     MA.x+=(p[0]-MA.x)*kp;MA.z+=(p[1]-MA.z)*kp;MA.y+=(ty-MA.y)*ky;
     MB.x+=(MA.x-MB.x)*kp;MB.z+=(MA.z-MB.z)*kp;MB.y+=(MA.y-MB.y)*ky}
-  if(drag.on&&!St.room){MA.x=MB.x=drag.x}   /* the finger owns the view while dragging; on release the smoothing eases to the door */
+  if(drag.on&&!St.room){MB.x+=(drag.x-MB.x)*(calm?1:1-Math.exp(-dt/.04));MA.x=MB.x}   /* the finger owns the view while dragging (lightly smoothed: touch events arrive out of step with frames); on release the smoothing eases to the door */
   cam.position.set(MB.x,1.6,MB.z);cam.rotation.y=MB.y;cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
   const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
