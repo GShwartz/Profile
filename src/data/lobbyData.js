@@ -28,6 +28,9 @@ export const aboutParagraphs = [
   "I am working with tools like Docker, Elastic, BASH, Python, PowerShell, CI/CD pipelines and many others to help streamline processes.",
 ];
 
+// Which set of slide decks to show: public/slides/<SLIDE_SET>/<dir>/1.jpg ... ('hr' now; a 'tech' set can sit beside it).
+export const SLIDE_SET = 'hr';
+
 // Maps your projectsData.jsx entries to the shape the lobby uses.
 export const mapProjects = (projects) =>
   projects.map((p) => ({
@@ -39,6 +42,6 @@ export const mapProjects = (projects) =>
     s: p.demoLink,
     v: p.videoLink,
     sl: p.slides
-      ? Array.from({ length: p.slides.count }, (_, k) => `${process.env.PUBLIC_URL}/slides/${p.slides.dir}/${k + 1}.jpg`)
+      ? Array.from({ length: p.slides.count }, (_, k) => `${process.env.PUBLIC_URL}/slides/${SLIDE_SET}/${p.slides.dir}/${k + 1}.jpg`)
       : [],
   }));
