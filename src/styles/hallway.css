@@ -88,6 +88,7 @@ body:has(.lnav.on) .toast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
  html body .xp{top:calc(19px + env(safe-area-inset-top,0px));left:auto;right:16px;gap:.3rem}html body .xp>span:first-child{display:none}
  html body .rb{top:calc(9px + env(safe-area-inset-top,0px));left:10px;right:auto;margin:0;width:auto;bottom:auto;transform:translateY(-6px);padding:.38rem .7rem .38rem .5rem;font-size:.8rem}
  html body .rb.on{transform:none}
+ html body .jump>:first-child{margin-inline-start:auto}html body .jump>:last-child{margin-inline-end:auto}   /* centred when the tabs fit, still scrollable when they do not */
  html body .jump{top:calc(50px + env(safe-area-inset-top,0px));left:6px;right:6px;max-width:none;flex-wrap:nowrap;justify-content:flex-start;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 18px),transparent 100%)}
  html body .jump::-webkit-scrollbar{display:none}
@@ -112,6 +113,8 @@ body:has(.lnav.on) .toast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
  opacity:0;transform:translateX(18px);pointer-events:none;transition:opacity .45s var(--ease),transform .45s var(--ease)}
 .panel.open{opacity:1;transform:none;pointer-events:auto}
 .sh{display:none}
+.pdet{display:none;position:absolute;top:30px;inset-inline-end:1rem;align-items:center;gap:.35rem;padding:.45rem .8rem .45rem .95rem;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--text);font:500 .8rem var(--body);cursor:pointer}
+.pdet svg{width:15px;height:15px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .back{display:inline-flex;align-items:center;gap:.5rem;font:500 .64rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);transition:color .2s}
 .back:hover{color:var(--text)}
 .kick{margin:1.6rem 0 0;font:500 .64rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--c,var(--accent))}
@@ -149,6 +152,8 @@ body:has(.lnav.on) .toast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
  .panel{top:auto;right:8px;left:8px;bottom:8px;width:auto;max-height:52vh;padding:.4rem 1.25rem 1.6rem;transform:translateY(18px);
   transition:opacity .45s var(--ease),transform .45s var(--ease),max-height .4s var(--ease);border-radius:20px}
  .panel.peek{max-height:84px;overflow:hidden}.panel.peek .kick{display:none}
+ /* the slim bar's "Details" cue (portrait rooms open with the sheet lowered) */
+ .panel.peek .pdet{display:inline-flex}.panel.peek #pb{visibility:hidden}
  .panel.full{max-height:calc(100dvh - 116px - env(safe-area-inset-top,0px))}
  .panel .back{display:none}
  .sh{display:flex;justify-content:center;width:100%;padding:.55rem 0 .35rem;touch-action:none;cursor:grab}
