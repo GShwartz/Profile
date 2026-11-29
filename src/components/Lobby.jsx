@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import createHallway from '../hallway/createHallway';
+import createLobby from '../lobby/createLobby';
 import projectsData from '../data/projectsData';
-import { skills, aboutParagraphs, linkedinUrl, mapProjects } from '../data/hallwayData';
+import { skills, aboutParagraphs, linkedinUrl, mapProjects } from '../data/lobbyData';
 import { he, LANGS } from '../data/i18n';
-import photoUrl from '../assets/images/profile-hallway.jpg';
+import photoUrl from '../assets/images/profile-lobby.jpg';
 
 // Language: ?lang=he|en in the URL, otherwise English. The choice is not remembered between visits,
 // so a plain visit always opens in English; switching writes ?lang= into the URL so a reload keeps it.
@@ -17,7 +17,7 @@ function initialLang() {
 
 // Mounts the 3D scene. It is rebuilt when the language changes (3D text is baked into textures);
 // `startRoom` lets the new scene open in the room the visitor was in, without the intro.
-function Hallway() {
+function Lobby() {
   const ref = useRef(null);
   const [view, setView] = useState(() => ({ lang: initialLang(), startRoom: null }));
   const { lang, startRoom } = view;
@@ -28,7 +28,7 @@ function Hallway() {
     document.documentElement.dir = HE ? 'rtl' : 'ltr';
     document.title = HE ? 'גיל שוורץ · מהנדס DevOps' : 'Gil Shwartz';
     const projects = mapProjects(projectsData).map((p) => (HE && he.projects[p.t] ? { ...p, d: he.projects[p.t] } : p));
-    return createHallway(ref.current, {
+    return createLobby(ref.current, {
       projects,
       skills: HE ? he.skills : skills,
       aboutP: HE ? he.aboutParagraphs : aboutParagraphs,
@@ -48,7 +48,7 @@ function Hallway() {
     });
   }, [lang, startRoom]);
 
-  return <div ref={ref} className="hallway-root" />;
+  return <div ref={ref} className="lobby-root" />;
 }
 
-export default Hallway;
+export default Lobby;

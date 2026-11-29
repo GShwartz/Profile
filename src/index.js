@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import './styles/hallway.css';
+import './styles/lobby.css';
 import App from './App';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

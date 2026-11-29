@@ -1,4 +1,4 @@
-// Projects shown in the hallway's Projects room (one TV and one card each, in this order).
+// Projects shown in the lobby's Projects room (one TV and one card each, in this order).
 // `slides` points at public/slides/<dir>/1.jpg ... <count>.jpg, rendered from the .pptx decks (kept locally in Archive/src/assets/slides).
 // Optional links: githubLink, demoLink (shown as "Script"), videoLink.
 const projects = [

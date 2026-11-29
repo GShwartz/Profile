@@ -1,5 +1,5 @@
 /* eslint-disable */
-// The 3D hallway portfolio. Builds the Three.js scene and the on-screen controls inside `root`
+// The 3D lobby portfolio. Builds the Three.js scene and the on-screen controls inside `root`
 // and returns a function that removes everything again (React calls it on unmount).
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
@@ -33,7 +33,7 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
   <footer class="svfoot"><button class="svproj" id="svpp"></button><span class="svhint">${L("← → to page through · Esc to close","← → לדפדוף · Esc לסגירה")}</span><button class="svproj nx" id="svnp"></button></footer>
 </div>`;
 
-export default function createHallway(root, { projects, skills, aboutP, photoUrl, linkedin, lang = "en", startRoom = null, onLang = null }) {
+export default function createLobby(root, { projects, skills, aboutP, photoUrl, linkedin, lang = "en", startRoom = null, onLang = null }) {
   const HE = lang === "he", L = (en, he) => (HE ? he : en), allTex = [];   /* L("English","עברית"): every visible string */
   const probe = document.createElement("canvas");
   const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
@@ -755,8 +755,12 @@ on(window,"keydown",e=>{
 const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
 const aim=e=>{pt.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pt,cam)};
 function toggleSel(i){chart.sel=chart.sel===i?-1:i;document.querySelectorAll("#pb .sk").forEach(el=>el.classList.toggle("pin",+el.dataset.i===chart.sel));
-  const el=document.querySelector('#pb .sk[data-i="'+i+'"]');if(chart.sel>=0&&el)el.scrollIntoView({behavior:"smooth",block:"nearest"})}
-function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return;el.scrollIntoView({behavior:"smooth",block:"nearest"});el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}
+  const el=document.querySelector('#pb .sk[data-i="'+i+'"]');if(chart.sel>=0&&el)panelReveal(el)}
+/* scroll a row of the panel into view by scrolling the panel alone. Not scrollIntoView: iOS Safari also scrolls the page with it, which shoves the
+   whole fixed layout up and, with the phone sheet lowered, scrolls the title out of the bar. Nothing scrolls while the sheet is lowered */
+function panelReveal(el){if(panel.classList.contains("peek"))return;const r=el.getBoundingClientRect(),pr=panel.getBoundingClientRect();let d=0;
+  if(r.top<pr.top+8)d=r.top-pr.top-8;else if(r.bottom>pr.bottom-8)d=Math.min(r.bottom-pr.bottom+8,r.top-pr.top-8);if(Math.abs(d)>1)panel.scrollBy({top:d,behavior:calm?"auto":"smooth"})}
+function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return;panelReveal(el);el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}
 /* slide viewer: a full-screen overlay that pages through a project's slide images */
 /* Pages: thumbnails, progress bar, preloading, slide transitions, swipe, click zones, full screen.
    Paging past the last slide continues into the next project's deck (and back past the first into the previous one). */
@@ -772,7 +776,7 @@ function svLoad(i){const p=projects[i];sv.style.setProperty("--c",tvCol(i));$("#
   $("#svpp").dataset.i=pp;$("#svnp").dataset.i=np}
 function svShow(d){const p=projects[svP],s=p.sl,n=s.length,tok=++svTok,last=svK===n-1,np=svNear(svP,1),pp=svNear(svP,-1);
   $("#svn").textContent=(svK+1)+" / "+n;$("#svpr").style.width=((svK+1)/n*100)+"%";
-  svth.querySelectorAll("button").forEach((b,k)=>{const on=k===svK;b.classList.toggle("on",on);if(on){b.setAttribute("aria-current","true");b.scrollIntoView({block:"nearest",inline:"center",behavior:calm?"auto":"smooth"})}else b.removeAttribute("aria-current")});
+  svth.querySelectorAll("button").forEach((b,k)=>{const on=k===svK;b.classList.toggle("on",on);if(on){b.setAttribute("aria-current","true");const r=b.getBoundingClientRect(),q=svth.getBoundingClientRect(),d=r.left-q.left-(q.width-r.width)/2;if(Math.abs(d)>1)svth.scrollBy({left:d,behavior:calm?"auto":"smooth"})}else b.removeAttribute("aria-current")});
   $("#svp").disabled=svK===0&&pp<0;$("#svq").disabled=last&&np<0;
   $("#svp").setAttribute("aria-label",svK===0&&pp>=0?L("Previous project: ","הפרויקט הקודם: ")+projects[pp].t:L("Previous slide","השקף הקודם"));
   $("#svq").setAttribute("aria-label",last&&np>=0?L("Next project: ","הפרויקט הבא: ")+projects[np].t:L("Next slide","השקף הבא"));
@@ -830,10 +834,10 @@ let lsw=null;
 const carWpp=()=>2*Math.abs(9.95-Math.abs(MB.x))*Math.tan(baseFov*Math.PI/360)/innerHeight,carRd=()=>-car.dir;   /* world units per pixel at the wall; the z direction of screen-right */
 $("#c").addEventListener("pointermove",e=>{const d=car.d;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.sx;
   if(!d.on&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-d.sy))d.on=true;if(!d.on)return;
-  const za=tvs[0].g.position.z,zb=tvs[tvs.length-1].g.position.z,lo=Math.min(za,zb)-.35,hi=Math.max(za,zb)+.35,now=performance.now()/1000,w=carWpp();
+  const za=tvs[0].g.position.z,zb=tvs[tvs.length-1].g.position.z,lo=Math.min(za,zb)-.15,hi=Math.max(za,zb)+.15,now=performance.now()/1000,w=carWpp();
   d.z=Math.max(lo,Math.min(hi,d.z0-carRd()*dx*w));d.v=d.v*.6+(-carRd()*(e.clientX-d.lx)*w/Math.max(.008,now-d.lt))*.4;d.lx=e.clientX;d.lt=now});
 $("#c").addEventListener("pointerup",e=>{const d=car.d;if(!d||d.id!==e.pointerId)return;car.d=null;
-  if(d.on){const pz=d.z+d.v*.25;let b=0;tvs.forEach((v,i)=>{if(Math.abs(v.g.position.z-pz)<Math.abs(tvs[b].g.position.z-pz))b=i});MA.z=d.z;carGo(b);return}
+  if(d.on){MA.z=d.z;const dx=e.clientX-d.sx;carGo(Math.abs(dx)>30?car.f+(dx<0?1:-1):car.f);return}   /* any real swipe moves one TV: finger left = next */
   if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<10&&St.room==="projects"){aim(e);const h=tvHit();if(!h)return;const i=h.object.userData.tv;if(i===car.f)openSlides(i);else carGo(i)}});
 $("#c").addEventListener("pointercancel",()=>{car.d=null});
 /* lobby: a door opens on release, never after a drag (touch drags pan the view; see drag*) */
@@ -930,8 +934,8 @@ function dragEnd(){if(!drag.on){drag.id=-1;return}const proj=drag.x+drag.v*.28;l
 
 /* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
 let shS=1,shD=null;
-function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");$("#pdet").tabIndex=shS===0?0:-1;if(shS===0)panel.scrollTop=0}
-const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false}};
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");$("#pdet").tabIndex=shS===0?0:-1;if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>focusCard(car.f),450);   /* raised in the carousel: show the centred project's card */if(shS===0)panel.scrollTop=0}
+const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}};   /* captured: the release still counts when the finger has left the bar */
 on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(1));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
 on(panel,"pointerup",e=>{const d=shD;shD=null;if(!d)return;const dy=e.clientY-d.y;
@@ -970,6 +974,8 @@ function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
 let baseFov=70,voC=0,voY=0;
 function size(){R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
 size();on(window,"resize",size);
+/* the page itself never scrolls (everything is fixed); iOS can still shift it, e.g. while the keyboard or a focus moves, so put it straight back */
+on(window,"scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});
 /* two cascaded smoothing stages give every move a soft start and a soft stop, whatever the frame rate */
 const MA={x:0,z:0,y:0,p:0,h:1.6},MB={x:0,z:0,y:0,p:0,h:1.6},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
 function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/1000,dt=Math.min(.05,Math.max(.001,t-(lastT||t-.016)));perf(t,now/1000-(lastT||now/1000));lastT=t;

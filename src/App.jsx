@@ -1,8 +1,8 @@
 import React from 'react';
-import Hallway from './components/Hallway';
+import Lobby from './components/Lobby';
 
 function App() {
-  return <Hallway />;
+  return <Lobby />;
 }
 
 export default App;
