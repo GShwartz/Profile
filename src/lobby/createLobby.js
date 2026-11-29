@@ -16,7 +16,7 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div class="hud prompt" id="prompt" aria-live="polite"></div>
 <div class="hud lnav" id="lnav" role="group" aria-label="${L("Doors","דלתות")}"><button class="lnb" id="lnp" aria-label="${L("Previous door","הדלת הקודמת")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">${L("Enter ","כניסה ל")}<b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="${L("Next door","הדלת הבאה")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <button class="hud rb" id="rb" aria-label="${L("Back to the lobby","חזרה ללובי")}" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${L("Lobby","לובי")}</span><kbd>Esc</kbd></button>
-<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><h2 id="pt"></h2><button class="pdet" id="pdet" tabindex="-1">${L("Details","פרטים")}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="pb"></div></aside>
+<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><h2 id="pt"></h2><button class="pdet" id="pdet"><span>${L("Details","פרטים")}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="pb"></div></aside>
 <div class="sv" id="sv" role="dialog" aria-modal="true" aria-labelledby="svt" hidden>
   <header class="svbar">
     <div class="svh"><small id="svk"></small><b id="svt"></b></div>
@@ -694,7 +694,7 @@ const camX=id=>id==="education"?4.4:id==="about"?5:id==="projects"?projX():id===
    so one TV fills most of the free area and its neighbours peek in at the edges. Swipe to move along the row; tap the centred TV to open it */
 function tvCar(){return!fineP&&innerWidth-panelW()<760}
 const carPitch=()=>Math.min(1.05,6.7/tvs.length),carH=()=>(carPitch()-.1)*.5625+.34;   /* TV height plus the pager below it */
-function carFree(){const ph=innerWidth<=700,hdr=ph?$("#jump").getBoundingClientRect().bottom:0,po=ph&&panel.classList.contains("open");return[innerWidth-panelW(),Math.max(120,innerHeight-hdr-(po?panel.offsetHeight+10:0))]}
+function carFree(){const ph=innerWidth<=700,hdr=ph?$("#jump").getBoundingClientRect().bottom:0,po=ph&&panel.classList.contains("open");return[innerWidth-panelW(),Math.max(120,(po?panel.getBoundingClientRect().top-10:innerHeight-OB)-hdr)]}
 /* camera distance: the TV takes ~82% of the free width, and the TV with its pager ~86% of the free height */
 function carD(){const th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),wC=carPitch()-.1;return Math.max(1,Math.min(6,Math.max(wC*innerHeight/(2*th*.82*fw),carH()*innerHeight/(2*th*.86*fh))))}
 function layTVs(){if(!tvs.length)return;const on=tvCar(),n=tvs.length,P=carPitch(),sc=(P-.1)/car.w;
@@ -837,7 +837,8 @@ $("#c").addEventListener("pointermove",e=>{const d=car.d;if(!d||d.id!==e.pointer
   const za=tvs[0].g.position.z,zb=tvs[tvs.length-1].g.position.z,lo=Math.min(za,zb)-.15,hi=Math.max(za,zb)+.15,now=performance.now()/1000,w=carWpp();
   d.z=Math.max(lo,Math.min(hi,d.z0-carRd()*dx*w));d.v=d.v*.6+(-carRd()*(e.clientX-d.lx)*w/Math.max(.008,now-d.lt))*.4;d.lx=e.clientX;d.lt=now});
 $("#c").addEventListener("pointerup",e=>{const d=car.d;if(!d||d.id!==e.pointerId)return;car.d=null;
-  if(d.on){MA.z=d.z;const dx=e.clientX-d.sx;carGo(Math.abs(dx)>30?car.f+(dx<0?1:-1):car.f);return}   /* any real swipe moves one TV: finger left = next */
+  if(d.on){MA.z=MB.z;const dx=e.clientX-d.sx;let b=0;tvs.forEach((v,i)=>{if(Math.abs(v.g.position.z-d.z)<Math.abs(tvs[b].g.position.z-d.z))b=i});
+    if(b===car.f&&Math.abs(dx)>30)b=car.f+(dx<0?1:-1);carGo(b);return}   /* the TV nearest the view; a short swipe still moves one (finger left = next) */
   if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<10&&St.room==="projects"){aim(e);const h=tvHit();if(!h)return;const i=h.object.userData.tv;if(i===car.f)openSlides(i);else carGo(i)}});
 $("#c").addEventListener("pointercancel",()=>{car.d=null});
 /* lobby: a door opens on release, never after a drag (touch drags pan the view; see drag*) */
@@ -929,14 +930,17 @@ function dragMove(e){if(drag.id!==e.pointerId||St.room||tr)return;const dx=e.cli
   if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-drag.sy)){drag.moved=true;drag.on=true}
   if(!drag.on)return;const g=lobbyGeo(),wpp=2*g.d*g.th/innerHeight,now=performance.now()/1000,lim=g.mx+.6;
   drag.x=Math.max(-lim,Math.min(lim,drag.x0-dx*wpp));const dtm=Math.max(.008,now-drag.lt);drag.v=drag.v*.6+(-(e.clientX-drag.lx)*wpp/dtm)*.4;drag.lx=e.clientX;drag.lt=now}
-function dragEnd(){if(!drag.on){drag.id=-1;return}const proj=drag.x+drag.v*.28;let b=0;DX.forEach((x,i)=>{if(Math.abs(x-proj)<Math.abs(DX[b]-proj))b=i});
-  MA.x=drag.x;drag.on=false;drag.id=-1;if(b!==St.focus){St.focus=b;ui()}}
+/* release: the door nearest the view; a swipe that did not get that far still moves one door (finger left = next). No speed projection:
+   iOS touch timing makes it jumpy. Both smoothing stages restart from the view as it is, so the glide to the door has no jolt */
+function dragEnd(){if(!drag.on){drag.id=-1;return}let b=0;DX.forEach((x,i)=>{if(Math.abs(x-drag.x)<Math.abs(DX[b]-drag.x))b=i});
+  const dx=drag.lx-drag.sx;if(b===St.focus&&Math.abs(dx)>30)b=Math.max(0,Math.min(DX.length-1,St.focus+(dx<0?1:-1)));
+  MA.x=MB.x;drag.on=false;drag.id=-1;if(b!==St.focus){St.focus=b;buzz();ui()}}
 
 /* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
 let shS=1,shD=null;
-function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");$("#pdet").tabIndex=shS===0?0:-1;if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>focusCard(car.f),450);   /* raised in the carousel: show the centred project's card */if(shS===0)panel.scrollTop=0}
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>focusCard(car.f),450);   /* raised in the carousel: show the centred project's card */if(shS===0)panel.scrollTop=0}
 const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}};   /* captured: the release still counts when the finger has left the bar */
-on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(1));
+on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(shS===0?1:0));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
 on(panel,"pointerup",e=>{const d=shD;shD=null;if(!d)return;const dy=e.clientY-d.y;
   if(Math.abs(dy)>36)sheet(shS+(dy<0?1:-1));else if(!d.moved&&e.target.closest(".sh,.kick,h2"))sheet(shS===0?1:0)});
@@ -972,7 +976,10 @@ function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
 
 /* ---------- loop ---------- */
 let baseFov=70,voC=0,voY=0;
-function size(){R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
+/* iOS Safari's bottom toolbar floats over the page: OB is how much of the layout viewport it covers (layout height minus the small viewport, 100svh).
+   The CSS lifts every bottom control above it (--ob, see --sb) and the room framing leaves it out */
+let OB=0;const obP=document.createElement("div");obP.style.cssText="position:fixed;left:0;top:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none";root.appendChild(obP);
+function size(){OB=Math.max(0,Math.min(160,Math.round(innerHeight-obP.getBoundingClientRect().height)));document.documentElement.style.setProperty("--ob",OB+"px");R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
 size();on(window,"resize",size);
 /* the page itself never scrolls (everything is fixed); iOS can still shift it, e.g. while the keyboard or a focus moves, so put it straight back */
 on(window,"scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});
@@ -993,10 +1000,10 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
     MB.x+=(MA.x-MB.x)*kp;MB.z+=(MA.z-MB.z)*kp;MB.y+=(MA.y-MB.y)*ky}
   if(drag.on&&!St.room){MB.x+=(drag.x-MB.x)*(calm?1:1-Math.exp(-dt/.04));MA.x=MB.x}   /* the finger owns the view while dragging (lightly smoothed: touch events arrive out of step with frames); on release the smoothing eases to the door */
   if(car.d&&car.d.on&&St.room==="projects"){MB.z+=(car.d.z-MB.z)*(calm?1:1-Math.exp(-dt/.04));MA.z=MB.z}   /* carousel: the finger owns the view, as in the lobby */
-  cam.position.set(MB.x,MB.h,MB.z);cam.rotation.set(MB.p,MB.y,0,"YXZ");cam.fov=baseFov;
+  cam.position.set(MB.x,MB.h,MB.z);if(!St.room){const nx=portr()?MB.x:0;LX.name.position.x=nx;LX.done.position.x=nx}   /* portrait: the name stays centred on screen while the wall slides */cam.rotation.set(MB.p,MB.y,0,"YXZ");cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
   const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
-  voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?panel.offsetHeight+10-hdr:0)/2-voY)*vk;
+  voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?innerHeight-panel.getBoundingClientRect().top+10-hdr:0)/2-voY)*vk;
   if(voC>.5||Math.abs(voY)>.5)cam.setViewOffset(innerWidth,innerHeight,voC,voY,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
   cam.updateProjectionMatrix();
   /* lobby doors: the highlighted one opens a crack, the one being entered (or just left) swings wide */
