@@ -565,8 +565,8 @@ function monoHit(){const h=ray.intersectObject(chart.face)[0];if(!h||!h.uv)retur
 /* slide the projected image toward the viewer: its near edge sits just inside the left edge of the screen (how much of this
    side wall is visible depends on the screen's shape), but never past its original spot next to the print. Runs on resize. */
 function placeProj(){const P=chart.pw;if(!P)return;const s=P.s,a=innerWidth/innerHeight,th=Math.tan((innerWidth<innerHeight?82:70)*Math.PI/360);
-  const lat=Math.abs(P.PZ-stops[rooms.skills.idx]),xVis=Math.abs(camX("skills"))+lat/(th*a);   /* first x on the wall that is on screen */
-  const ax=Math.max(5.4,Math.min(7.6,xVis+.14+P.PW/2)),PX=s*ax;chart.proj.position.x=PX;chart.pj.lookAt(PX,P.PY,P.PZ);
+  const m=Math.min(.45,2*(SAFE_L+28)/innerWidth),lat=Math.abs(P.PZ-stops[rooms.skills.idx]),xVis=Math.abs(camX("skills"))+lat/(th*a*(1-m));   /* first x on the wall that shows clear of the left safe area plus a margin (iPhone landscape: the island and the rounded corner) */
+  const ax=Math.max(5.4,Math.min(7.6,xVis+.04+P.PW/2)),PX=s*ax;chart.proj.position.x=PX;chart.pj.lookAt(PX,P.PY,P.PZ);
   const LP=chart.lens,cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>[PX+u*P.PW/2,P.PY+v*P.PH/2,P.PZ]),pos=chart.beam.geometry.attributes.position;
   for(let i=0;i<4;i++){const c=cs[i],d=cs[(i+1)%4];pos.setXYZ(i*3,LP.x,LP.y,LP.z);pos.setXYZ(i*3+1,c[0],c[1],c[2]);pos.setXYZ(i*3+2,d[0],d[1],d[2])}
   pos.needsUpdate=true;chart.beam.geometry.computeBoundingSphere()}
@@ -611,7 +611,7 @@ function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
     const wp=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.71),new THREE.MeshBasicMaterial({map:tex(832,256,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="center";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText(L("Let’s talk.","בואו נדבר."),W/2,H*.6,W-20);
       c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.09)+"px "+FM;c2.fillText(L("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN","הפרויקט הבא  ·  התפקיד הבא  ·  LINKEDIN"),W/2,H*.88,W-20)}),transparent:true,depthWrite:false}));
     wp.position.set(x,3.2,-38.5);wp.visible=false;S3.add(wp);lay.cL=wt;lay.cP=wp}   /* right of the centrepiece, clear of the rings and the side panel */
-  place(g,x,z);if(id==="skills")lay.sDial=g;rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
+  place(g,x,z);if(id==="skills"){lay.sDial=g;lay.sDialZ=z+(rooms[id].side==="L"?-1:1)*(innerWidth<innerHeight?0:1.3)}rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
 Object.entries(rooms).forEach(([id,r])=>{
   if(id==="contact"){shell(0,-34.55,8,8,r.c);centerpiece(id,-1.8,-36.8);return}
   const s=r.side==="L"?-1:1,z=stops[r.idx];shell(s*6.55,z,7,7,r.c,r.wall,id==="skills"?(innerWidth<innerHeight?null:s*1.7):0);   /* skills on portrait phones: no ceiling slot (it would cross the HUD) */
@@ -744,7 +744,8 @@ const HERO={skills:{y:1.62,w:2.75,h:3.3,m:5.9,f:9.37},about:{y:2.2,w:2.45,h:2.75
 function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*.88*fw),H.h*innerHeight/(2*th*.88*fh)))),e=H.e||1.6,pt=Math.atan2(H.y-e,d);
   if(id==="contact")return[H.x,H.z+d,0,pt,e];const sd=rooms[id].side==="L"?-1:1;return[sd*((H.f||9.95)-d),stops[rooms[id].idx],sd===-1?Math.PI/2:-Math.PI/2,pt]}
 function layRooms(){const P=portr();if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}
-  if(lay.sDial){lay.sDial.visible=!P;lay.sMono.visible=P;lay.sMono.userData.light.visible=P;[chart.pj,chart.rod,chart.call].forEach(o=>{if(o)o.visible=!P})}}   /* skills: monolith instead of dial, projector and floating card */
+  if(lay.sDial){const pt=innerWidth<innerHeight,sd=rooms.skills.side==="L"?-1:1;lay.sDial.position.z=lay.sDialZ-sd*(pt?0:1.3);chart.spin.parent.scale.setScalar(pt?.66:.8);   /* the dial: on the camera axis in portrait, left of the panel in landscape */
+    lay.sDial.visible=!P;lay.sMono.visible=P;lay.sMono.userData.light.visible=P;[chart.pj,chart.rod,chart.call].forEach(o=>{if(o)o.visible=!P})}}   /* skills: monolith instead of dial, projector and floating card */
 /* camera poses as [x, z, yaw, pitch, eye height] */
 const roomPose=id=>{const r=rooms[id];if(HERO[id]&&portr())return heroPose(id);if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;if(id==="projects"&&tvCar())return[sd*(9.95-carD()),tvs[car.f].g.position.z,sd===-1?Math.PI/2:-Math.PI/2];return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
 const doorPose=i=>[DX[i],LZ+2.4,0];
@@ -1015,8 +1016,8 @@ function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
 let baseFov=70,voC=0,voY=0;
 /* iOS Safari's bottom toolbar floats over the page: OB is how much of the layout viewport it covers (layout height minus the small viewport, 100svh).
    The CSS lifts every bottom control above it (--ob, see --sb) and the room framing leaves it out */
-let OB=0;const obP=document.createElement("div");obP.style.cssText="position:fixed;left:0;top:0;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none";root.appendChild(obP);
-function size(){OB=Math.max(0,Math.min(160,Math.round(innerHeight-obP.getBoundingClientRect().height)));document.documentElement.style.setProperty("--ob",OB+"px");R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
+let OB=0,SAFE_L=0;const obP=document.createElement("div");obP.style.cssText="position:fixed;left:0;top:0;width:1px;height:100vh;height:100svh;padding-left:env(safe-area-inset-left,0px);box-sizing:content-box;visibility:hidden;pointer-events:none";root.appendChild(obP);
+function size(){OB=Math.max(0,Math.min(160,Math.round(innerHeight-obP.getBoundingClientRect().height)));SAFE_L=parseFloat(getComputedStyle(obP).paddingLeft)||0;document.documentElement.style.setProperty("--ob",OB+"px");R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
 size();on(window,"resize",size);
 /* the page itself never scrolls (everything is fixed); iOS can still shift it, e.g. while the keyboard or a focus moves, so put it straight back */
 on(window,"scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});
