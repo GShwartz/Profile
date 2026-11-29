@@ -1,11 +1,11 @@
 // Hebrew content for the portfolio. Interface strings sit next to their English originals in
-// src/hallway/createHallway.js (the L("English","עברית") helper); this file holds the longer content.
+// src/lobby/createLobby.js (the L("English","עברית") helper); this file holds the longer content.
 // Product and tool names stay in English, as is usual in Hebrew tech writing. Slides are not translated.
 
 export const LANGS = ["en", "he"];
 
 export const he = {
-  // same order and count as `skills` in hallwayData.js: [name, tools]
+  // same order and count as `skills` in lobbyData.js: [name, tools]
   skills: [
     ["סקריפטים", "Bash, Python, PowerShell"],
     ["ווב", "HTML, CSS, JS, React, NGINX, Apache"],

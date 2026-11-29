@@ -1,5 +1,5 @@
-// Content for the hallway portfolio.
-// Projects come from ./projectsData.jsx (your existing file). Education text lives in src/hallway/createHallway.js
+// Content for the lobby portfolio.
+// Projects come from ./projectsData.jsx (your existing file). Education text lives in src/lobby/createLobby.js
 // (search for "Education room" and "rooms.education").
 
 export const linkedinUrl = "https://www.linkedin.com/in/gilshwartz/";
@@ -28,7 +28,7 @@ export const aboutParagraphs = [
   "I am working with tools like Docker, Elastic, BASH, Python, PowerShell, CI/CD pipelines and many others to help streamline processes.",
 ];
 
-// Maps your projectsData.jsx entries to the shape the hallway uses.
+// Maps your projectsData.jsx entries to the shape the lobby uses.
 export const mapProjects = (projects) =>
   projects.map((p) => ({
     t: p.title,
