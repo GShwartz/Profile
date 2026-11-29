@@ -149,6 +149,7 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
 .sk:hover,.sk.on{background:var(--surface-3)}
 .sk.pin{background:color-mix(in srgb,var(--c) 12%,transparent)}
 .sk div{display:flex;justify-content:space-between;align-items:center;font-size:.9rem}.sk small{display:block;color:var(--muted);font-size:.8rem;margin-top:.1rem}
+#pb .sk{--c:var(--accent)!important}#pb .sk .bar{display:none}   /* skills: brass like the monolith, no colour coding */
 .sk u{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:.6rem;background:var(--c);vertical-align:1px}
 .bar{height:2px;background:var(--line);border-radius:2px;margin-top:.55rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--c);opacity:.8;animation:g .9s var(--ease)}
 @keyframes g{from{width:0}}
@@ -167,7 +168,7 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
  #pb .card,#pb .sk{margin:.6rem 0;padding:1rem 1.15rem;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
  #pb .card:last-child{border-bottom:1px solid var(--line)}#pb .card.hl::before{top:1.1rem;bottom:1.1rem}
  #pb>p,#pb .who,#pb>.lead,#pb>.lnk{margin-inline:.2rem}
- #pb .sk{--c:var(--accent)!important}#pb .sk .bar{display:none}   /* skills: brass, no colour coding on phones */
+
  .panel.full{max-height:calc(100dvh - 116px - env(safe-area-inset-top,0px))}
  .panel .back{display:none}
  .sh{display:flex;justify-content:center;width:100%;padding:.55rem 0 .35rem;touch-action:none;cursor:grab}

@@ -68,7 +68,7 @@ export default function createLobby(root, { projects, skills, aboutP, photoUrl, 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rooms={
  about:{name:L("About","אודות"),c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
- skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${portr()?L("disciplines. Tap one on the wall or below to see its tools.","תחומים. הקישו על אחד על הקיר או למטה כדי לראות את הכלים שלו."):L("skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.","תחומי מיומנות. גררו את הגלגל כדי לסובב אותו, לחצו על פלח, או בחרו שורה למטה.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
+ skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${fineP?L("disciplines. Point at one on the wall, or pick a row below, to see its tools.","תחומים. הצביעו על אחד על הקיר, או בחרו שורה למטה, כדי לראות את הכלים שלו."):L("disciplines. Tap one on the wall or below to see its tools.","תחומים. הקישו על אחד על הקיר או למטה כדי לראות את הכלים שלו.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
  projects:{name:L("Projects","פרויקטים"),c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">${L("View slides","צפייה במצגת")} (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">${L("Video demo","הדגמת וידאו")}</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">${L("Script","סקריפט")}</a>`:""}</div></div>`).join("")},
  education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[[L("Self-directed","לימוד עצמי"),[["2022 – "+L("Present","היום"),L("Self-learning & improving","למידה ושיפור עצמי")]],""],["SELA",[["2022",L("DevOps Bootcamp","בוטקאמפ DevOps")]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),[["2021",L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי")]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020",L("Cybersecurity Practitioner, graduated with distinction","Cybersecurity Practitioner, סיום בהצטיינות")],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
  contact:{name:L("Contact","צור קשר"),c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">${L("Let’s talk about your next project or role.","בואו נדבר על הפרויקט או התפקיד הבא.")}</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">${L("Message me on LinkedIn","שלחו לי הודעה בלינקדאין")} <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
@@ -493,7 +493,7 @@ function skillsRoom(s,z0){
   const hd=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.56),new THREE.MeshBasicMaterial({map:tex(1088,180,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="left";
     const f1="600 "+Math.round(H*.56)+"px "+FD,f2="500 "+Math.round(H*.15)+"px "+FM;x.font=f1;const w=x.measureText(L("Skills","כישורים")).width;x.font=f2;const ws=x.measureText(sub).width,x0=por?(W-(w+34+ws))/2:4;
     if(HE){x.font=f2;x.fillStyle="#d4a86a";x.fillText(sub,x0,H*.6);x.font=f1;x.fillStyle="#efebe4";x.fillText("כישורים",x0+ws+34,H*.62)}else{x.font=f1;x.fillStyle="#efebe4";x.fillText("Skills",x0,H*.62);x.font=f2;x.fillStyle="#d4a86a";x.fillText(sub,x0+w+34,H*.6)}}),transparent:true,depthWrite:false}));
-  hd.position.set(inX(.012),3.26,por?z0:z0-s*1.6);hd.rotation.y=ry;if(!por)S3.add(hd);   /* portrait phones: the panel title below does this job; the wall band sits under the HUD */
+  hd.position.set(inX(.012),3.26,por?z0:z0-s*1.6);hd.rotation.y=ry;/* not added: the monolith carries the title now */   /* portrait phones: the panel title below does this job; the wall band sits under the HUD */
   /* side wall on the view's left: a walnut shelf with a few objects, and a framed print above it */
   const LZ0=z0-s*3.5,iz=v=>LZ0+s*v,ryw=s===1?0:Math.PI,walnut=std(0x3f2e23,{roughness:.5}),brass=std(0xd4a86a,{metalness:.85,roughness:.3});
   S3.add(mk(new B(1.5,.045,.26),walnut,s*9.05,1.5,iz(.13)),mk(new B(.04,.06,.2),std(0x141518),s*8.4,1.45,iz(.11)),mk(new B(.04,.06,.2),std(0x141518),s*9.7,1.45,iz(.11)));
@@ -556,7 +556,7 @@ function drawDir(x,W,H){const n=skills.length,rows=Math.ceil(n/2),P=DIR.P,cw=(W-
   if(a>=0){x.font="500 24px "+FM;x.fillStyle="#d4a86a";x.fillText(String(a+1).padStart(2,"0")+"  ·  "+L("TOOLS","כלים"),tx,yr+64);
     let fs=62;x.font="600 "+fs+"px "+FD;while(x.measureText(skills[a][0]).width>mw&&fs>36){fs-=2;x.font="600 "+fs+"px "+FD}x.fillStyle="#f4efe7";x.fillText(skills[a][0],tx,yr+138);
     x.font="400 38px "+FB;x.fillStyle="#bdb7ae";let ln="",ly=yr+204,k=0;for(const w of String(skills[a][1]).split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw&&ln){if(k<2)x.fillText(ln,tx,ly);ly+=52;k++;ln=w}else ln=t2}if(k<3)x.fillText(ln,tx,ly)}
-  else{x.font="500 46px "+FD;x.fillStyle="rgba(236,232,225,.62)";x.fillText(L("Tap a discipline","הקישו על תחום"),tx,yr+120);
+  else{x.font="500 46px "+FD;x.fillStyle="rgba(236,232,225,.62)";const mp=matchMedia("(hover:hover) and (pointer:fine)").matches;x.fillText(mp?L("Point at a discipline","הצביעו על תחום"):L("Tap a discipline","הקישו על תחום"),tx,yr+120);
     x.font="400 34px "+FB;x.fillStyle="rgba(236,232,225,.38)";x.fillText(L("Its tools appear here.","הכלים שלו יופיעו כאן."),tx,yr+176)}
 }
 /* which discipline a tap on the monolith's face hit (-1: none) */
@@ -741,13 +741,15 @@ function carGo(i){i=Math.max(0,Math.min(tvs.length-1,i));if(i===car.f)return;car
    between the header and the sheet, tilting up a little when it hangs high. y/h: centre height and size of the piece, m: furthest the room allows */
 function portr(){return innerWidth<=700&&innerWidth<innerHeight}
 const HERO={skills:{y:1.62,w:2.75,h:3.3,m:5.9,f:9.37},about:{y:2.2,w:2.45,h:2.75,m:6.6},education:{y:2.25,w:2.75,h:2.5,m:6.6},contact:{x:-1.8,z:-37.7,y:2.05,w:2.4,h:3.6,m:6.8,e:2.15}};   /* e: eye height (contact looks from higher, so the rings sit below the lettering) */
-function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*.88*fw),H.h*innerHeight/(2*th*.88*fh)))),e=H.e||1.6,pt=Math.atan2(H.y-e,d);
+function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),k=portr()?.88:.6,d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*k*fw),H.h*innerHeight/(2*th*k*fh)))),   /* k: share of the free area the piece fills (desktop shows more of the room) */e=H.e||1.6,pt=Math.atan2(H.y-e,d);
   if(id==="contact")return[H.x,H.z+d,0,pt,e];const sd=rooms[id].side==="L"?-1:1;return[sd*((H.f||9.95)-d),stops[rooms[id].idx],sd===-1?Math.PI/2:-Math.PI/2,pt]}
-function layRooms(){const P=portr();if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}
+/* the room pieces first designed for portrait phones are now used everywhere (desktop too): upright About screen, timeline board,
+   centred contact lettering and the skills monolith. The wide versions are still built (cheap) but stay hidden */
+function layRooms(){const P=true;if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}
   if(lay.sDial){const pt=innerWidth<innerHeight,sd=rooms.skills.side==="L"?-1:1;lay.sDial.position.z=lay.sDialZ-sd*(pt?0:1.3);chart.spin.parent.scale.setScalar(pt?.66:.8);   /* the dial: on the camera axis in portrait, left of the panel in landscape */
-    lay.sDial.visible=!P;lay.sMono.visible=P;lay.sMono.userData.light.visible=P;[chart.pj,chart.rod,chart.call].forEach(o=>{if(o)o.visible=!P})}}   /* skills: monolith instead of dial, projector and floating card */
+    lay.sDial.visible=!P;lay.sMono.visible=P;lay.sMono.userData.light.visible=P;[chart.pj,chart.rod,chart.call,chart.proj,chart.beam].forEach(o=>{if(o)o.visible=!P})}}   /* skills: monolith instead of dial, projector and floating card */
 /* camera poses as [x, z, yaw, pitch, eye height] */
-const roomPose=id=>{const r=rooms[id];if(HERO[id]&&portr())return heroPose(id);if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;if(id==="projects"&&tvCar())return[sd*(9.95-carD()),tvs[car.f].g.position.z,sd===-1?Math.PI/2:-Math.PI/2];return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
+const roomPose=id=>{const r=rooms[id];if(HERO[id])return heroPose(id);if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;if(id==="projects"&&tvCar())return[sd*(9.95-carD()),tvs[car.f].g.position.z,sd===-1?Math.PI/2:-Math.PI/2];return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
 const doorPose=i=>[DX[i],LZ+2.4,0];
 /* lobby view: back far enough to show the whole wall, and fixed there (desktop). On screens too narrow for that (phones)
    it stands closer and follows the chosen door; the visitor can also drag it along the wall (see drag*) */
@@ -755,7 +757,7 @@ function lobbyPose(){const g=lobbyGeo(),x=DX[St.focus];return[g.mx>0?Math.max(-g
 const fineP=matchMedia("(hover:hover) and (pointer:fine)").matches,K=k=>"<kbd>"+k+"</kbd>",DOT='<span class="dot"></span>';
 function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR||(tr&&tr.id);
   const showB=!!inR&&!busy;rb.classList.toggle("on",showB);rb.tabIndex=showB?0:-1;rb.setAttribute("aria-hidden",showB?"false":"true");   /* back button: rooms only */
-  const hintR={skills:L("Drag the chart to rotate it","גררו את הגלגל כדי לסובב אותו"),projects:L("Click a screen to see its slides","לחצו על מסך כדי לראות את המצגת")}[inR];
+  const hintR={skills:L("Point at a discipline to see its tools","הצביעו על תחום כדי לראות את הכלים שלו"),projects:L("Click a screen to see its slides","לחצו על מסך כדי לראות את המצגת")}[inR];
   const p=inR?(fineP&&hintR?hintR:"")
     :fineP?K("←")+K("→")+L(" Choose a door"," בחרו דלת")+DOT+K("↵")+"<span>"+L("Enter ","כניסה ל")+"<b>"+f+"</b></span>"+DOT+L("or click any door","או לחצו על דלת"):L("Drag to look along the wall","גררו כדי לסייר לאורך הקיר")+DOT+L("Tap a door to enter","הקישו על דלת כדי להיכנס");
   /* phones: lobby door buttons (prev / enter / next); hidden in rooms and while passing through a door */
@@ -862,7 +864,7 @@ $("#c").addEventListener("pointerdown",e=>{aim(e);
 $("#c").addEventListener("pointermove",e=>{aim(e);
   if(chart.drag){const d=chart.drag;if(Math.abs(e.clientX-d.x)>5)d.m=true;if(d.m){chart.vel=(e.clientX-d.lx)*.011*chart.s;chart.spin.rotation.y+=chart.vel;$("#c").style.cursor="grabbing"}d.lx=e.clientX;return}
   let cur=false;if(!St.room&&!tr){const h=ray.intersectObjects(pick)[0];St.hover=h?ORDER.indexOf(h.object.userData.room):-1;cur=!!h}
-  if(St.room==="skills"){if(lay.sMono&&lay.sMono.visible){chart.hover=-1;return}const h=barHit();chart.hover=h?h.object.userData.sk:-1;$("#c").style.cursor=h?"pointer":"grab";return}
+  if(St.room==="skills"){if(lay.sMono&&lay.sMono.visible){const i=fineP?monoHit():-1;chart.hover=i;$("#c").style.cursor=i>=0?"pointer":"default";return}const h=barHit();chart.hover=h?h.object.userData.sk:-1;$("#c").style.cursor=h?"pointer":"grab";return}
   if(St.room==="projects"){const h=tvHit();hoverTV=h?h.object.userData.tv:-1;cur=cur||!!h}
   $("#c").style.cursor=cur?"pointer":"default"});
 const endDrag=e=>{const d=chart.drag;if(!d)return;chart.drag=null;
@@ -1041,7 +1043,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   cam.position.set(MB.x,MB.h,MB.z);if(!St.room){const nx=portr()?MB.x:0;LX.name.position.x=nx;LX.done.position.x=nx}   /* portrait: the name stays centred on screen while the wall slides */cam.rotation.set(MB.p,MB.y,0,"YXZ");cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
   const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
-  voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?innerHeight-panel.getBoundingClientRect().top+10-hdr:0)/2-voY)*vk;
+  voC+=((po?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?innerHeight-panel.getBoundingClientRect().top+10-hdr:0)/2-voY)*vk;
   if(voC>.5||Math.abs(voY)>.5)cam.setViewOffset(innerWidth,innerHeight,voC,voY,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
   cam.updateProjectionMatrix();
   /* lobby doors: the highlighted one opens a crack, the one being entered (or just left) swings wide */
