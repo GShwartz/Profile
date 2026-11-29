@@ -58,7 +58,7 @@ export default function createLobby(root, { projects, skills, aboutP, photoUrl, 
       (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => { if (mm.map) mm.map.dispose(); mm.dispose(); });
     });
     if(refl)refl.getRenderTarget().dispose();
-    try{pRT.dispose()}catch(_){}
+    try{pRTs.forEach(t=>t.dispose())}catch(_){}
     R.dispose();
     if (R.forceContextLoss) R.forceContextLoss();
     root.innerHTML = "";
@@ -640,7 +640,8 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
     let sd=29;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
     for(let i=0;i<900;i++){x.fillStyle=`rgba(${rnd()<.5?"255,240,220":"0,0,0"},${(rnd()*.05).toFixed(3)})`;x.fillRect(rnd()*W,rnd()*H,1,2+rnd()*26)}   /* grain streaks */
     const v=x.createLinearGradient(0,0,0,H);v.addColorStop(0,"rgba(0,0,0,.28)");v.addColorStop(.12,"rgba(0,0,0,0)");v.addColorStop(.85,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.35)");x.fillStyle=v;x.fillRect(0,0,W,H)});
-  const wallM=std(0x1d1f24,{roughness:.94}),leafM=std(0xffffff,{map:fluteT,roughness:.62,metalness:.08}),edgeM=std(0x101113,{roughness:.5,metalness:.3}),
+  const plaqueF=new THREE.MeshBasicMaterial({color:0x3e2c19}),plaqueB=new THREE.MeshBasicMaterial({color:0x0a0806}),   /* unlit: every sign's frame is the same dim bronze (the Education sign's), whatever the lights near it */
+    wallM=std(0x1d1f24,{roughness:.94}),leafM=std(0xffffff,{map:fluteT,roughness:.62,metalness:.08}),edgeM=std(0x101113,{roughness:.5,metalness:.3}),
     brass=std(0xb48f5a,{metalness:.85,roughness:.34}),steel=std(0xcfc8bd,{metalness:.9,roughness:.28}),shadow=new THREE.MeshBasicMaterial({color:0x060708});
   /* soft inner shadow at the head and sides of each reveal, so the doorway reads as recessed */
   const revG=(vert)=>tex(64,64,(x,W,H)=>{const g=vert?x.createLinearGradient(0,0,0,H):x.createLinearGradient(W,0,0,0);g.addColorStop(0,"rgba(0,0,0,.6)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H)});
@@ -681,7 +682,10 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
     const leaf=mk(new B(DW-.02,DH-.01,.05),[edgeM,edgeM,edgeM,edgeM,leafM,leafM],hs*DW/2,DH/2,0);   /* fluted faces, dark edges */
     /* long brass pull on two standoffs, near the free edge */
     const px=hs*(DW/2-.16);leaf.add(mk(new B(.02,1.15,.02),brass,px,-.08,.075),mk(new B(.012,.012,.05),steel,px,.42,.05),mk(new B(.012,.012,.05),steel,px,-.58,.05));
-    leaf.userData.room=id;pick.push(leaf);g.add(leaf);S3.add(g);
+    leaf.userData.room=id;g.add(leaf);S3.add(g);
+    /* hit area: a fixed, invisible plane over the doorway. Not the leaf: a hovered leaf swings open, slides out from under the pointer,
+       loses the hover, swings back and so on, which made the light flicker */
+    const hit=new THREE.Mesh(new THREE.PlaneGeometry(DW+.3,DH+.15),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(x,(DH+.15)/2,LZ+.23);hit.userData.room=id;S3.add(hit);pick.push(hit);
     /* slim brass casing on the wall face and a brass threshold across the reveal */
     box(.03,DH+.03,.03,x-DW/2-.015,(DH+.03)/2,LZ+.215,brass);box(.03,DH+.03,.03,x+DW/2+.015,(DH+.03)/2,LZ+.215,brass);box(DW+.06,.03,.03,x,DH+.015,LZ+.215,brass);
     box(DW,.012,.36,x,.006,LZ+.03,brass);
@@ -698,18 +702,27 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
       fragmentShader:"uniform sampler2D tMap;uniform vec2 res;uniform vec3 tint;uniform float mixv;void main(){vec3 c=tint;if(mixv>0.0)c=mix(tint,texture2D(tMap,gl_FragCoord.xy/res).rgb,mixv);gl_FragColor=vec4(c,1.0);}"});
     const vest=box(DW,DH,1.4,x,DH/2,LZ-.85,vm);
     /* label above the door, aligned to its left edge: number in mono, name in the display face */
-    const lb=label(2.2,.62,(c,W,H)=>{c.textBaseline="alphabetic";c.textAlign="left";c.font="500 "+Math.round(H*.2)+"px "+FM;c.fillStyle=ACC;c.fillText(String(i+1).padStart(2,"0"),3,H*.3);
-      c.font="600 "+Math.round(H*.4)+"px "+FD;c.fillStyle="#ece8e1";c.fillText(r.name,2,H*.84)});
-    lb.position.set(x-DW/2+1.1,DH+.5,LZ+.21);lb.userData.room=id;S3.add(lb);pick.push(lb);
-    const bar=box(DW,.012,.01,x,DH+.13,LZ+.21,new THREE.MeshBasicMaterial({color:ACC}));bar.scale.x=.001;   /* grows under the label of the chosen door */
+    /* the sign: a halo-lit plaque centred over the door. Brushed dark bronze in a fine brass frame, standing off the wall on a hidden
+       mount; warm light spills onto the wall behind it (brighter for the chosen door). The number is set between brass rules, the name in spaced capitals */
+    const PY=DH+.62,PZ=LZ+.2,halo=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.3),addM(0xffd9a8,.14));halo.position.set(x,PY,PZ+.004);S3.add(halo);
+    box(2.06,.68,.03,x,PY,PZ+.03,plaqueF);box(2,.62,.03,x,PY,PZ+.04,plaqueB);
+    const lb=new THREE.Mesh(new THREE.PlaneGeometry(1.94,.56),new THREE.MeshBasicMaterial({transparent:true,map:tex(1024,296,(c,W,H)=>{
+      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1c1813");g.addColorStop(1,"#0f0d0b");c.fillStyle=g;c.fillRect(0,0,W,H);
+      let sd=11+i;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};for(let k=0;k<260;k++){c.fillStyle="rgba(255,236,205,"+(rnd()*.035).toFixed(3)+")";c.fillRect(0,rnd()*H,W,1)}   /* brushed grain */
+      c.strokeStyle="rgba(212,168,106,.55)";c.lineWidth=2.5;c.strokeRect(14,14,W-28,H-28);
+      c.textBaseline="alphabetic";c.fillStyle=ACC;c.font="500 42px "+FM;const no=String(i+1).padStart(2,"0");spaced(c,no,W/2,96,10);
+      c.fillRect(W/2-136,82,80,2);c.fillRect(W/2+56,82,80,2);
+      c.fillStyle="#efe9df";c.font="600 "+(HE?104:82)+"px "+FD;spaced(c,HE?r.name:r.name.toUpperCase(),W/2,226,HE?0:16)})}));
+    lb.position.set(x,PY,PZ+.056);lb.userData.room=id;S3.add(lb);pick.push(lb);
+    const bar=box(DW,.012,.01,x,DH+.17,LZ+.21,new THREE.MeshBasicMaterial({color:ACC}));bar.scale.x=.001;   /* draws across under the plaque of the chosen door */
     /* light pouring out of the opening: a blade across the floor and a faint slanted sheet in the air (fake volumetrics) */
     const lm=()=>new THREE.MeshBasicMaterial({map:bladeT,color:WARM,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
     const blade=quad([x-DW/2,.012,LZ-.06],[x+DW/2,.012,LZ-.06],[x-DW*1.3,.012,LZ+3.8],[x+DW*1.3,.012,LZ+3.8],lm());
     const shaft=quad([x-DW/2,DH,LZ-.06],[x+DW/2,DH,LZ-.06],[x-DW*1.15,.03,LZ+2.7],[x+DW*1.15,.03,LZ+2.7],lm());blade.visible=shaft.visible=false;
     /* visited mark: a small lit brass dot beside the room number */
-    const dot=new THREE.Group();dot.position.set(x-DW/2+.23,DH+.667,LZ+.213);dot.add(new THREE.Mesh(new THREE.CircleGeometry(.03,20),new THREE.MeshBasicMaterial({color:ACC})));
+    const dot=new THREE.Group();dot.position.set(x+.82,PY+.17,LZ+.258);dot.add(new THREE.Mesh(new THREE.CircleGeometry(.03,20),new THREE.MeshBasicMaterial({color:ACC})));
     const dh=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),addM(0xd4a86a,.55));dh.position.z=-.001;dot.add(dh);dot.scale.setScalar(.001);S3.add(dot);
-    ldoors[id]={g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,blade,shaft,dot,dv:0,iv:1,pulse:-9,vest,vm}});
+    ldoors[id]={halo,g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,blade,shaft,dot,dv:0,iv:1,pulse:-9,vest,vm}});
 })();
 
 /* crisper text: every canvas texture except the tiled floor patterns samples a sharper mip level (negative LOD bias) */
@@ -863,7 +876,9 @@ $("#c").addEventListener("pointerdown",e=>{aim(e);
   if(!St.room&&!tr){lsw={x:e.clientX,y:e.clientY};if(!fineP){dragStart(e);try{$("#c").setPointerCapture(e.pointerId)}catch(_){}}}});
 $("#c").addEventListener("pointermove",e=>{aim(e);
   if(chart.drag){const d=chart.drag;if(Math.abs(e.clientX-d.x)>5)d.m=true;if(d.m){chart.vel=(e.clientX-d.lx)*.011*chart.s;chart.spin.rotation.y+=chart.vel;$("#c").style.cursor="grabbing"}d.lx=e.clientX;return}
-  let cur=false;if(!St.room&&!tr){const h=ray.intersectObjects(pick)[0];St.hover=h?ORDER.indexOf(h.object.userData.room):-1;cur=!!h}
+  let cur=false;if(!St.room&&!tr){const h=ray.intersectObjects(pick)[0],i=h?ORDER.indexOf(h.object.userData.room):-1;
+    if(i>=0&&fineP&&lobbyGeo().mx===0&&i!==St.focus){St.focus=i;ui()}   /* desktop (fixed view): pointing at a door selects it, so crossing the wall between doors keeps it lit instead of flashing back */
+    St.hover=i;cur=!!h}
   if(St.room==="skills"){if(lay.sMono&&lay.sMono.visible){const i=fineP?monoHit():-1;chart.hover=i;$("#c").style.cursor=i>=0?"pointer":"default";return}const h=barHit();chart.hover=h?h.object.userData.sk:-1;$("#c").style.cursor=h?"pointer":"grab";return}
   if(St.room==="projects"){const h=tvHit();hoverTV=h?h.object.userData.tv:-1;cur=cur||!!h}
   $("#c").style.cursor=cur?"pointer":"default"});
@@ -996,23 +1011,25 @@ function perf(t,raw){if(QPIN||dprQ<=1||document.hidden||tr||svP>=0||drag.on){pfN
    correct parallax, and at the fade the doorway shows exactly the view you arrive to. The room is rendered into a half-size
    texture that the space behind the door samples at screen coordinates. A clip plane at the room camera removes anything
    between the portal camera and the room. Only one door renders; a barely-open door refreshes every other frame. */
-const pRT=new THREE.WebGLRenderTarget(2,2),pCam=new THREE.PerspectiveCamera();pCam.matrixAutoUpdate=false;
-const pM=new THREE.Matrix4(),pR=new THREE.Matrix4(),pT=new THREE.Matrix4(),pV=new THREE.Vector3(),pO=new THREE.Vector3(),pClip=new THREE.Plane(),pBuf=new THREE.Vector2();
-let pN=0,pLast=null;
-function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
-  if(St.room)return;let best=null,ba=.03;ORDER.forEach(id=>{const a=ldoors[id].a;if(a>ba){ba=a;best=id}});if(!best){pLast=null;return}
-  const d=ldoors[best],u=d.vm.uniforms,i=ORDER.indexOf(best),rp=roomPose(best),yaw=rp[2],mv=Math.min(1,ba/.1);
-  R.getDrawingBufferSize(pBuf);const w=Math.max(2,pBuf.x>>1),h=Math.max(2,pBuf.y>>1);if(pRT.width!==w||pRT.height!==h){pRT.setSize(w,h);pLast=null}
-  u.res.value.copy(pBuf);u.tMap.value=pRT.texture;
-  if(ba<.3&&!fineP){pLast=null;return}   /* phones: a door that is only ajar shows its hue; a stale view would jitter while the camera pans */
-  if(ba<.3&&pLast===best&&(pN++&1)){u.mixv.value=mv;return}
-  pT.makeTranslation(-DX[i],-1.6,-LZ);pR.makeRotationY(yaw);pM.makeTranslation(rp[0],1.6,rp[1]).multiply(pR).multiply(pT);
-  cam.updateMatrixWorld();pCam.matrix.multiplyMatrices(pM,cam.matrixWorld);pCam.matrixWorld.copy(pCam.matrix);pCam.matrixWorldInverse.copy(pCam.matrixWorld).invert();
-  pCam.projectionMatrix.copy(cam.projectionMatrix);pCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-  pV.set(-Math.sin(yaw),0,-Math.cos(yaw));pClip.setFromNormalAndCoplanarPoint(pV,pO.set(rp[0],1.6,rp[1]));
-  const rv=refl?refl.visible:false;if(refl)refl.visible=false;d.vest.visible=false;
-  R.clippingPlanes=[pClip];R.setRenderTarget(pRT);R.clear();R.render(S3,pCam);R.setRenderTarget(null);R.clippingPlanes=[];
-  if(refl)refl.visible=rv;d.vest.visible=true;pLast=best;u.mixv.value=mv}
+const pRTs=[new THREE.WebGLRenderTarget(2,2),new THREE.WebGLRenderTarget(2,2)],pCam=new THREE.PerspectiveCamera();pCam.matrixAutoUpdate=false;
+const pM=new THREE.Matrix4(),pR=new THREE.Matrix4(),pP=new THREE.Matrix4(),pT=new THREE.Matrix4(),pV=new THREE.Vector3(),pO=new THREE.Vector3(),pClip=new THREE.Plane(),pBuf=new THREE.Vector2();
+/* desktop keeps a live view in the two most-open doors (each with its own target), so a door that is closing while the next opens
+   keeps its room instead of snapping to the flat hue as the other overtakes it. Phones: one */
+function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});if(St.room)return;
+  const open=ORDER.filter(id=>ldoors[id].a>.03).sort((a,b)=>ldoors[b].a-ldoors[a].a).slice(0,fineP?2:1);if(!open.length)return;
+  R.getDrawingBufferSize(pBuf);const w=Math.max(2,pBuf.x>>1),h=Math.max(2,pBuf.y>>1);cam.updateMatrixWorld();
+  open.forEach((id,k)=>{const d=ldoors[id],u=d.vm.uniforms,i=ORDER.indexOf(id),rt=pRTs[k],ba=d.a,mv=Math.min(1,ba/.1);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+    u.res.value.copy(pBuf);u.tMap.value=rt.texture;
+    if(ba<.3&&!fineP)return;   /* phones: a door that is only ajar shows its hue; a stale view would jitter while the camera pans */
+    /* the doorway maps onto the room camera's spot, with its eye height and tilt (rooms frame their piece looking slightly up) */
+    const rp=roomPose(id),yaw=rp[2],e=rp[4]||1.6;
+    pT.makeTranslation(-DX[i],-1.6,-LZ);pR.makeRotationY(yaw);pP.makeRotationX(rp[3]||0);pM.makeTranslation(rp[0],e,rp[1]).multiply(pR).multiply(pP).multiply(pT);
+    pCam.matrix.multiplyMatrices(pM,cam.matrixWorld);pCam.matrixWorld.copy(pCam.matrix);pCam.matrixWorldInverse.copy(pCam.matrixWorld).invert();
+    pCam.projectionMatrix.copy(cam.projectionMatrix);pCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    pV.set(-Math.sin(yaw),0,-Math.cos(yaw));pClip.setFromNormalAndCoplanarPoint(pV,pO.set(rp[0],e,rp[1]));
+    const rv=refl?refl.visible:false;if(refl)refl.visible=false;d.vest.visible=false;
+    R.clippingPlanes=[pClip];R.setRenderTarget(rt);R.clear();R.render(S3,pCam);R.setRenderTarget(null);R.clippingPlanes=[];
+    if(refl)refl.visible=rv;d.vest.visible=true;u.mixv.value=mv})}
 
 /* ---------- loop ---------- */
 let baseFov=70,voC=0,voY=0;
@@ -1053,7 +1070,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   ORDER.forEach((id,i)=>{const d=ldoors[id],pe=t-d.pulse<1.6?Math.sin(Math.PI*(t-d.pulse)/1.6):0,ent=tr&&!tr.at&&tr.id===id,w=ent?1.5:(i===hi?.14:0)+.22*pe;
     d.a+=(w-d.a)*(calm?1:1-Math.exp(-dt*(w>d.a?2.8:2.2)));d.g.rotation.y=d.hs*d.a;   /* positive a swings the free edge into the room, whichever side the hinge is on */
     d.k+=((i===hi?1:0)-d.k)*(calm?1:1-Math.exp(-dt*8));const iv=d.iv;
-    d.pool.material.opacity=(.2+.35*d.k+.25*pe)*iv;d.seam.opacity=(.42+.58*Math.max(d.k,pe))*iv;d.bar.scale.x=Math.max(.001,d.k);d.bar.position.x=d.bx+DW*d.k/2;d.bar.visible=d.k>.01;
+    d.pool.material.opacity=(.2+.35*d.k+.25*pe)*iv;d.halo.material.opacity=(.1+.2*d.k+.1*pe)*iv;d.seam.opacity=(.42+.58*Math.max(d.k,pe))*iv;d.bar.scale.x=Math.max(.001,d.k);d.bar.position.x=d.bx+DW*d.k/2;d.bar.visible=d.k>.01;
     const fl=ent?Math.min(1,(t-tr.t0)/tr.ap):0,sh=Math.min(1,.5*d.k+d.a/1.1+.5*pe);
     d.blade.material.opacity=(.5*sh+.5*fl)*iv;d.shaft.material.opacity=(.11*sh+.2*fl)*iv;d.blade.visible=d.shaft.visible=!St.room&&d.blade.material.opacity>.004});
   if(svP>=0)return;   /* the slide viewer covers the scene: skip the render */
