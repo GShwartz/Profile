@@ -16,7 +16,7 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div class="hud prompt" id="prompt" aria-live="polite"></div>
 <div class="hud lnav" id="lnav" role="group" aria-label="${L("Doors","דלתות")}"><button class="lnb" id="lnp" aria-label="${L("Previous door","הדלת הקודמת")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">${L("Enter ","כניסה ל")}<b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="${L("Next door","הדלת הבאה")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <button class="hud rb" id="rb" aria-label="${L("Back to the lobby","חזרה ללובי")}" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${L("Lobby","לובי")}</span><kbd>Esc</kbd></button>
-<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><h2 id="pt"></h2><button class="pdet" id="pdet"><span>${L("Details","פרטים")}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="pb"></div></aside>
+<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><div class="ptr"><button class="pback" id="pback" aria-label="${L("Back to the lobby","חזרה ללובי")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pt"></h2></div><button class="pdet" id="pdet"><span>${L("Details","פרטים")}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="pb"></div></aside>
 <div class="sv" id="sv" role="dialog" aria-modal="true" aria-labelledby="svt" hidden>
   <header class="svbar">
     <div class="svh"><small id="svk"></small><b id="svt"></b></div>
@@ -68,7 +68,7 @@ export default function createLobby(root, { projects, skills, aboutP, photoUrl, 
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rooms={
  about:{name:L("About","אודות"),c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
- skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${L("skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.","תחומי מיומנות. גררו את הגלגל כדי לסובב אותו, לחצו על פלח, או בחרו שורה למטה.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
+ skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${portr()?L("disciplines. Tap one on the wall or below to see its tools.","תחומים. הקישו על אחד על הקיר או למטה כדי לראות את הכלים שלו."):L("skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.","תחומי מיומנות. גררו את הגלגל כדי לסובב אותו, לחצו על פלח, או בחרו שורה למטה.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
  projects:{name:L("Projects","פרויקטים"),c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">${L("View slides","צפייה במצגת")} (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">${L("Video demo","הדגמת וידאו")}</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">${L("Script","סקריפט")}</a>`:""}</div></div>`).join("")},
  education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[[L("Self-directed","לימוד עצמי"),[["2022 – "+L("Present","היום"),L("Self-learning & improving","למידה ושיפור עצמי")]],""],["SELA",[["2022",L("DevOps Bootcamp","בוטקאמפ DevOps")]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),[["2021",L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי")]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020",L("Cybersecurity Practitioner, graduated with distinction","Cybersecurity Practitioner, סיום בהצטיינות")],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
  contact:{name:L("Contact","צור קשר"),c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">${L("Let’s talk about your next project or role.","בואו נדבר על הפרויקט או התפקיד הבא.")}</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">${L("Message me on LinkedIn","שלחו לי הודעה בלינקדאין")} <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
@@ -518,14 +518,50 @@ function skillsRoom(s,z0){
   pj.add(mk(new B(.34,.13,.3),std(0x1a1b1f,{roughness:.6,metalness:.3}),0,0,-.12),mk(new THREE.CylinderGeometry(.045,.05,.06,24),std(0x0c0d0f,{roughness:.3,metalness:.6}),0,0,.04));
   pj.children[1].rotation.x=Math.PI/2;
   pj.add(mk(new THREE.CircleGeometry(.036,24),new THREE.MeshBasicMaterial({color:0xffe9cc}),0,0,.071));
-  box(.02,3.6-3.39,.02,LP.x,3.39+(3.6-3.39)/2,LP.z-s*.12,std(0x141518,{metalness:.5,roughness:.4}));           /* ceiling rod */
+  chart.rod=box(.02,3.6-3.39,.02,LP.x,3.39+(3.6-3.39)/2,LP.z-s*.12,std(0x141518,{metalness:.5,roughness:.4}));           /* ceiling rod */
   /* the beam: a faint pyramid of light from the lens to the image corners */
   const cs=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([u,v])=>new THREE.Vector3(PX+u*PW/2,PY+v*PH/2,PZ)),bp=[];
   for(let i=0;i<4;i++){const a=cs[i],b=cs[(i+1)%4];bp.push(LP.x,LP.y,LP.z,a.x,a.y,a.z,b.x,b.y,b.z)}
   const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.Float32BufferAttribute(bp,3));
   chart.beam=new THREE.Mesh(bg,new THREE.MeshBasicMaterial({color:0xffe3c2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));S3.add(chart.beam);
   drawProj(-1);   /* placed by placeProj(), which size() runs at start-up and on resize */
+  /* portrait phones: the dial gives way to an index. A black-glass monolith on a stone plinth stands in front of the slats, a brass picture
+     light above it; the disciplines are set in it, and the chosen one's tools appear at its foot (see layRooms, drawDir, monoHit) */
+  const MW=2.3,MH=2.62,MB0=.3,mono=new THREE.Group();mono.position.set(inX(.62),0,z0);mono.rotation.y=ry;mono.visible=false;S3.add(mono);
+  const stone=std(0x1c1d20,{roughness:.88}),glass=std(0x0b0c0e,{metalness:.75,roughness:.22}),bz=std(0xd4a86a,{metalness:.88,roughness:.3});
+  mono.add(mk(new B(MW+.36,MB0,.74),stone,0,MB0/2,0),mk(new B(MW+.38,.016,.016),bz,0,MB0-.008,.372),mk(new B(MW+.3,.03,.68),new THREE.MeshBasicMaterial({color:0x060708}),0,.015,0));
+  mono.add(mk(new B(MW+.1,MH+.1,.12),glass,0,MB0+MH/2,0));
+  [[MW+.1,.018,0,MH/2+.05],[MW+.1,.018,0,-MH/2-.05],[.018,MH+.1,MW/2+.05,0],[.018,MH+.1,-MW/2-.05,0]].forEach(([w,h,x,y])=>mono.add(mk(new B(w,h,.125),bz,x,MB0+MH/2+y,0)));
+  chart.dirT=tex(1100,1254,drawDir);const face=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH),new THREE.MeshBasicMaterial({map:chart.dirT}));face.position.set(0,MB0+MH/2,.062);mono.add(face);chart.face=face;
+  mono.add(mk(new B(1.3,.035,.07),bz,0,MB0+MH+.22,.34),mk(new B(1.2,.008,.04),glow(0xffe0b0),0,MB0+MH+.2,.34),mk(new B(.025,.025,.36),bz,-.5,MB0+MH+.22,.17),mk(new B(.025,.025,.36),bz,.5,MB0+MH+.22,.17));   /* picture light on two arms */
+  const pl=new THREE.SpotLight(0xffe3c2,1.1,6,.55,.6,1.4);pl.position.set(inX(1.1),MB0+MH+.3,z0);pl.target.position.set(inX(.62),1.4,z0);S3.add(pl,pl.target);mono.userData.light=pl;pl.visible=false;
+  lay.sMono=mono;
 }
+/* the monolith's face: header, the disciplines in two columns, and below a rule the chosen one with its tools (or a prompt) */
+const DIR={P:84,y0:326,rh:82};
+function drawDir(x,W,H){const n=skills.length,rows=Math.ceil(n/2),P=DIR.P,cw=(W-2*P)/2,a=chart.dirA===undefined?-1:chart.dirA;
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#141518");g.addColorStop(1,"#0b0c0e");x.fillStyle=g;x.fillRect(0,0,W,H);
+  const gl=x.createRadialGradient(W/2,-40,10,W/2,-40,W*.75);gl.addColorStop(0,"rgba(255,227,194,.14)");gl.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=gl;x.fillRect(0,0,W,H);   /* the picture light's spill */
+  x.textBaseline="alphabetic";x.textAlign="center";x.font="500 26px "+FM;x.fillStyle="#d4a86a";const hd=L("SKILLS  ·  "+n+" DISCIPLINES","כישורים  ·  "+n+" תחומים");
+  if(HE)x.fillText(hd,W/2,96);else{const ch=[...hd],ws=ch.map(c=>x.measureText(c).width),tw=ws.reduce((a,b)=>a+b,0)+6*(ch.length-1);let px=W/2-tw/2;x.textAlign="left";ch.forEach((c,i)=>{x.fillText(c,px,96);px+=ws[i]+6})}
+  x.textAlign="center";x.font="600 86px "+FD;x.fillStyle="#efebe4";x.fillText(L("The Toolkit","ארגז הכלים"),W/2,196);
+  x.fillStyle="rgba(212,168,106,.6)";x.fillRect(W/2-56,236,112,2);
+  const al=HE?"right":"left";
+  for(let i=0;i<n;i++){const c=i<rows?0:1,r=i%rows,y=DIR.y0+r*DIR.rh,x0=HE?W-P-c*cw:P+c*cw,on=i===a,dimd=a>=0&&!on,sg=HE?-1:1;
+    if(on){x.fillStyle="rgba(212,168,106,.12)";x.fillRect(HE?x0-cw+8:x0-18,y-54,cw-10,74);x.fillStyle="#d4a86a";x.fillRect(HE?x0+14:x0-18,y-54,3,74)}
+    x.textAlign=al;x.font="500 24px "+FM;x.fillStyle=on?"#d4a86a":dimd?"rgba(212,168,106,.3)":"rgba(212,168,106,.65)";x.fillText(String(i+1).padStart(2,"0"),x0,y);
+    x.font=(on?"600 ":"500 ")+"50px "+FD;x.fillStyle=on?"#f4efe7":dimd?"rgba(233,228,220,.4)":"#e4dfd7";x.fillText(skShort[i]||skills[i][0],x0+sg*58,y,cw-80)}
+  const yr=DIR.y0+(rows-1)*DIR.rh+62;x.fillStyle="rgba(255,255,255,.1)";x.fillRect(P,yr,W-2*P,2);
+  x.textAlign=HE?"right":"left";const tx=HE?W-P:P,mw=W-2*P;
+  if(a>=0){x.font="500 24px "+FM;x.fillStyle="#d4a86a";x.fillText(String(a+1).padStart(2,"0")+"  ·  "+L("TOOLS","כלים"),tx,yr+64);
+    let fs=62;x.font="600 "+fs+"px "+FD;while(x.measureText(skills[a][0]).width>mw&&fs>36){fs-=2;x.font="600 "+fs+"px "+FD}x.fillStyle="#f4efe7";x.fillText(skills[a][0],tx,yr+138);
+    x.font="400 38px "+FB;x.fillStyle="#bdb7ae";let ln="",ly=yr+204,k=0;for(const w of String(skills[a][1]).split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw&&ln){if(k<2)x.fillText(ln,tx,ly);ly+=52;k++;ln=w}else ln=t2}if(k<3)x.fillText(ln,tx,ly)}
+  else{x.font="500 46px "+FD;x.fillStyle="rgba(236,232,225,.62)";x.fillText(L("Tap a discipline","הקישו על תחום"),tx,yr+120);
+    x.font="400 34px "+FB;x.fillStyle="rgba(236,232,225,.38)";x.fillText(L("Its tools appear here.","הכלים שלו יופיעו כאן."),tx,yr+176)}
+}
+/* which discipline a tap on the monolith's face hit (-1: none) */
+function monoHit(){const h=ray.intersectObject(chart.face)[0];if(!h||!h.uv)return -1;const W=1100,H=1254,px=h.uv.x*W,py=(1-h.uv.y)*H,n=skills.length,rows=Math.ceil(n/2);
+  const r=Math.floor((py-(DIR.y0-52))/DIR.rh);if(r<0||r>=rows)return -1;let c=px<W/2?0:1;if(HE)c=1-c;const i=c*rows+r;return i<n?i:-1}
 /* slide the projected image toward the viewer: its near edge sits just inside the left edge of the screen (how much of this
    side wall is visible depends on the screen's shape), but never past its original spot next to the print. Runs on resize. */
 function placeProj(){const P=chart.pw;if(!P)return;const s=P.s,a=innerWidth/innerHeight,th=Math.tan((innerWidth<innerHeight?82:70)*Math.PI/360);
@@ -575,7 +611,7 @@ function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
     const wp=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.71),new THREE.MeshBasicMaterial({map:tex(832,256,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="center";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText(L("Let’s talk.","בואו נדבר."),W/2,H*.6,W-20);
       c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.09)+"px "+FM;c2.fillText(L("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN","הפרויקט הבא  ·  התפקיד הבא  ·  LINKEDIN"),W/2,H*.88,W-20)}),transparent:true,depthWrite:false}));
     wp.position.set(x,3.2,-38.5);wp.visible=false;S3.add(wp);lay.cL=wt;lay.cP=wp}   /* right of the centrepiece, clear of the rings and the side panel */
-  place(g,x,z);rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
+  place(g,x,z);if(id==="skills")lay.sDial=g;rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
 Object.entries(rooms).forEach(([id,r])=>{
   if(id==="contact"){shell(0,-34.55,8,8,r.c);centerpiece(id,-1.8,-36.8);return}
   const s=r.side==="L"?-1:1,z=stops[r.idx];shell(s*6.55,z,7,7,r.c,r.wall,id==="skills"?(innerWidth<innerHeight?null:s*1.7):0);   /* skills on portrait phones: no ceiling slot (it would cross the HUD) */
@@ -704,10 +740,11 @@ function carGo(i){i=Math.max(0,Math.min(tvs.length-1,i));if(i===car.f)return;car
 /* portrait phones: each room frames its main piece (the upright About screen, the timeline board, the contact plinth) to fit the free area
    between the header and the sheet, tilting up a little when it hangs high. y/h: centre height and size of the piece, m: furthest the room allows */
 function portr(){return innerWidth<=700&&innerWidth<innerHeight}
-const HERO={about:{y:2.2,w:2.45,h:2.75,m:6.6},education:{y:2.25,w:2.75,h:2.5,m:6.6},contact:{x:-1.8,z:-37.7,y:2.05,w:2.4,h:3.6,m:6.8,e:2.15}};   /* e: eye height (contact looks from higher, so the rings sit below the lettering) */
+const HERO={skills:{y:1.62,w:2.75,h:3.3,m:5.9,f:9.37},about:{y:2.2,w:2.45,h:2.75,m:6.6},education:{y:2.25,w:2.75,h:2.5,m:6.6},contact:{x:-1.8,z:-37.7,y:2.05,w:2.4,h:3.6,m:6.8,e:2.15}};   /* e: eye height (contact looks from higher, so the rings sit below the lettering) */
 function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*.88*fw),H.h*innerHeight/(2*th*.88*fh)))),e=H.e||1.6,pt=Math.atan2(H.y-e,d);
-  if(id==="contact")return[H.x,H.z+d,0,pt,e];const sd=rooms[id].side==="L"?-1:1;return[sd*(9.95-d),stops[rooms[id].idx],sd===-1?Math.PI/2:-Math.PI/2,pt]}
-function layRooms(){const P=portr();if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}}
+  if(id==="contact")return[H.x,H.z+d,0,pt,e];const sd=rooms[id].side==="L"?-1:1;return[sd*((H.f||9.95)-d),stops[rooms[id].idx],sd===-1?Math.PI/2:-Math.PI/2,pt]}
+function layRooms(){const P=portr();if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}
+  if(lay.sDial){lay.sDial.visible=!P;lay.sMono.visible=P;lay.sMono.userData.light.visible=P;[chart.pj,chart.rod,chart.call].forEach(o=>{if(o)o.visible=!P})}}   /* skills: monolith instead of dial, projector and floating card */
 /* camera poses as [x, z, yaw, pitch, eye height] */
 const roomPose=id=>{const r=rooms[id];if(HERO[id]&&portr())return heroPose(id);if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;if(id==="projects"&&tvCar())return[sd*(9.95-carD()),tvs[car.f].g.position.z,sd===-1?Math.PI/2:-Math.PI/2];return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
 const doorPose=i=>[DX[i],LZ+2.4,0];
@@ -824,11 +861,11 @@ $("#c").addEventListener("pointerdown",e=>{aim(e);
 $("#c").addEventListener("pointermove",e=>{aim(e);
   if(chart.drag){const d=chart.drag;if(Math.abs(e.clientX-d.x)>5)d.m=true;if(d.m){chart.vel=(e.clientX-d.lx)*.011*chart.s;chart.spin.rotation.y+=chart.vel;$("#c").style.cursor="grabbing"}d.lx=e.clientX;return}
   let cur=false;if(!St.room&&!tr){const h=ray.intersectObjects(pick)[0];St.hover=h?ORDER.indexOf(h.object.userData.room):-1;cur=!!h}
-  if(St.room==="skills"){const h=barHit();chart.hover=h?h.object.userData.sk:-1;$("#c").style.cursor=h?"pointer":"grab";return}
+  if(St.room==="skills"){if(lay.sMono&&lay.sMono.visible){chart.hover=-1;return}const h=barHit();chart.hover=h?h.object.userData.sk:-1;$("#c").style.cursor=h?"pointer":"grab";return}
   if(St.room==="projects"){const h=tvHit();hoverTV=h?h.object.userData.tv:-1;cur=cur||!!h}
   $("#c").style.cursor=cur?"pointer":"default"});
 const endDrag=e=>{const d=chart.drag;if(!d)return;chart.drag=null;
-  if(!d.m){aim(e);const h=barHit();if(h)toggleSel(h.object.userData.sk);else if(chart.sel>=0)toggleSel(chart.sel)}};
+  if(!d.m){aim(e);let i=-1;if(lay.sMono&&lay.sMono.visible)i=monoHit();else{const h=barHit();if(h)i=h.object.userData.sk}if(i>=0)toggleSel(i);else if(chart.sel>=0)toggleSel(chart.sel)}};   /* portrait: taps on the monolith's index */
 let lsw=null;
 /* carousel: the view follows a horizontal drag; on release it snaps to the TV nearest where the flick would carry it. A tap opens the centred TV, or centres a side one */
 const carWpp=()=>2*Math.abs(9.95-Math.abs(MB.x))*Math.tan(baseFov*Math.PI/360)/innerHeight,carRd=()=>-car.dir;   /* world units per pixel at the wall; the z direction of screen-right */
@@ -877,7 +914,7 @@ function fx(t){
     /* names run around the rim; their top always points away from the viewer so they read upright */
     b.lb.rotation.z=(chart.s*Math.cos(b.a+rot)>0?b.a:b.a+Math.PI)-Math.PI/2});
   const wallP=!!chart.proj&&innerWidth>=innerHeight;   /* landscape: project onto the side wall; portrait phones: floating card */
-  if(chart.callSet!==act){chart.callSet=act;drawCall(act);drawProj(act);if(chart.proj&&!calm)chart.proj.material.opacity*=.3}   /* slide change: brief dip, like a projector */
+  if(chart.callSet!==act){chart.callSet=act;drawCall(act);drawProj(act);chart.dirA=act;if(chart.dirT)chart.dirT.redraw();if(chart.proj&&!calm)chart.proj.material.opacity*=.3}   /* slide change: brief dip, like a projector */
   chart.call.material.opacity+=((act>=0&&!wallP?1:0)-chart.call.material.opacity)*.2;
   if(chart.proj){const po=wallP&&inR?1:0;chart.proj.material.opacity+=(po-chart.proj.material.opacity)*(calm?1:.12);chart.beam.material.opacity=.045*chart.proj.material.opacity}
   if(chart.listSet!==act){chart.listSet=act;document.querySelectorAll("#pb .sk").forEach(el=>el.classList.toggle("on",+el.dataset.i===act))}
@@ -889,7 +926,7 @@ let visited=new Set(),toastSeen=false,pendingToast=false,toastT=0;
 try{const v=JSON.parse(localStorage.getItem("gs-visited")||"[]");if(Array.isArray(v))v.forEach(id=>{if(ORDER.includes(id))visited.add(id)})}catch(_){}
 try{toastSeen=localStorage.getItem("gs-toast")==="1"}catch(_){}
 const xpEl=$("#xp"),toastEl=$("#toast");$("#toastl").href=linkedin;
-function xpUI(bump){$("#xpn").textContent=visited.size;xpEl.querySelectorAll(".ticks i").forEach((el,i)=>el.classList.toggle("on",visited.has(ORDER[i])));xpEl.classList.toggle("all",visited.size===ORDER.length);
+function xpUI(bump){document.querySelectorAll("#jump button").forEach(b=>b.classList.toggle("v",visited.has(b.dataset.r)));$("#xpn").textContent=visited.size;xpEl.querySelectorAll(".ticks i").forEach((el,i)=>el.classList.toggle("on",visited.has(ORDER[i])));xpEl.classList.toggle("all",visited.size===ORDER.length);
   if(bump&&!calm){xpEl.classList.remove("bump");void xpEl.offsetWidth;xpEl.classList.add("bump")}}
 function markVisited(id){if(visited.has(id))return;visited.add(id);try{localStorage.setItem("gs-visited",JSON.stringify([...visited]))}catch(_){}setTimeout(()=>{if(!dead)xpUI(true)},650);if(visited.size===ORDER.length&&!toastSeen)pendingToast=true}
 function showToast(){if(dead)return;toastSeen=true;try{localStorage.setItem("gs-toast","1")}catch(_){}toastEl.classList.add("on");clearTimeout(toastT);toastT=setTimeout(hideToast,10000)}
@@ -940,7 +977,7 @@ function dragEnd(){if(!drag.on){drag.id=-1;return}let b=0;DX.forEach((x,i)=>{if(
 let shS=1,shD=null;
 function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>focusCard(car.f),450);   /* raised in the carousel: show the centred project's card */if(shS===0)panel.scrollTop=0}
 const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}};   /* captured: the release still counts when the finger has left the bar */
-on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(shS===0?1:0));
+on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(shS===0?1:0));on($("#pback"),"click",()=>go(null));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
 on(panel,"pointerup",e=>{const d=shD;shD=null;if(!d)return;const dy=e.clientY-d.y;
   if(Math.abs(dy)>36)sheet(shS+(dy<0?1:-1));else if(!d.moved&&e.target.closest(".sh,.kick,h2"))sheet(shS===0?1:0)});
