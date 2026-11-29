@@ -16,7 +16,7 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div class="hud prompt" id="prompt" aria-live="polite"></div>
 <div class="hud lnav" id="lnav" role="group" aria-label="${L("Doors","דלתות")}"><button class="lnb" id="lnp" aria-label="${L("Previous door","הדלת הקודמת")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">${L("Enter ","כניסה ל")}<b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="${L("Next door","הדלת הבאה")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <button class="hud rb" id="rb" aria-label="${L("Back to the lobby","חזרה ללובי")}" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${L("Lobby","לובי")}</span><kbd>Esc</kbd></button>
-<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><h2 id="pt"></h2><div id="pb"></div></aside>
+<aside class="panel" id="panel" aria-label="${L("Room content","תוכן החדר")}"><button class="sh" id="sh" aria-label="${L("Resize the panel","שינוי גודל החלונית")}" aria-expanded="true"><i></i></button><button class="back" id="bk">${L("← Back to the lobby","→ חזרה ללובי")}</button><p class="kick" id="pk"></p><h2 id="pt"></h2><button class="pdet" id="pdet" tabindex="-1">${L("Details","פרטים")}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="pb"></div></aside>
 <div class="sv" id="sv" role="dialog" aria-modal="true" aria-labelledby="svt" hidden>
   <header class="svbar">
     <div class="svh"><small id="svk"></small><b id="svt"></b></div>
@@ -277,7 +277,7 @@ function buildWindow(s,z0){
 }
 
 /* About room: a big TV with the About content, and a desk setup below it */
-let aboutTex=null;const phImg=new Image();phImg.onload=()=>aboutTex&&aboutTex.redraw();phImg.src=PHOTO;
+let aboutTex=null,aboutTexP=null;const lay={};const phImg=new Image();phImg.onload=()=>{aboutTex&&aboutTex.redraw();aboutTexP&&aboutTexP.redraw()};phImg.src=PHOTO;
 function drawAbout(x,W,H){
   x.fillStyle="#111214";x.fillRect(0,0,W,H);
   const gr=x.createRadialGradient(W*.16,H*.4,10,W*.16,H*.4,W*.45);gr.addColorStop(0,"rgba(217,160,102,.12)");gr.addColorStop(1,"rgba(17,18,20,0)");x.fillStyle=gr;x.fillRect(0,0,W,H);
@@ -293,15 +293,36 @@ function drawAbout(x,W,H){
   x.font="500 30px "+FM;x.fillStyle="#d4a86a";if(HE){x.textAlign="right";x.fillText("01  ·  אודות",tx+tw,82);x.textAlign="left"}else x.fillText(L("01  ·  ABOUT","01  ·  אודות"),tx,82);
   x.font="400 50px "+FB;x.fillStyle="#cfcac2";let y=170;aboutP.forEach(t=>{y=wrapT(x,t,tx,y,tw,66)+18});
 }
+/* the upright About screen for portrait phones: photo and name across the top, the tool chips, then the About text, sized to fit */
+function drawAboutP(x,W,H){
+  x.fillStyle="#111214";x.fillRect(0,0,W,H);
+  const gr=x.createRadialGradient(W*.2,H*.1,10,W*.2,H*.1,W*.9);gr.addColorStop(0,"rgba(217,160,102,.13)");gr.addColorStop(1,"rgba(17,18,20,0)");x.fillStyle=gr;x.fillRect(0,0,W,H);
+  const P=84,r=118,cx=HE?W-P-r:P+r,cy=P+r,tx=HE?W-P-2*r-48:P+2*r+48;
+  x.beginPath();x.arc(cx,cy,r+8,0,7);x.strokeStyle="#d4a86a";x.lineWidth=3;x.stroke();
+  x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();if(phImg.complete&&phImg.naturalWidth)x.drawImage(phImg,cx-r,cy-r,2*r,2*r);else{x.fillStyle="#1c1d20";x.fillRect(cx-r,cy-r,2*r,2*r)}x.restore();
+  x.textAlign=HE?"right":"left";x.textBaseline="alphabetic";x.font="700 80px "+FD;x.fillStyle="#efebe4";x.fillText(L("Gil Shwartz","גיל שוורץ"),tx,cy+6,W-P-2*r-140);
+  x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText(L("DEVOPS ENGINEER","מהנדס DEVOPS"),tx,cy+62);
+  x.fillStyle="rgba(255,255,255,.08)";x.fillRect(P,cy+r+46,W-2*P,2);
+  /* tool chips: one centred row, or two when they do not fit */
+  const tags=["Docker","Elastic","BASH","Python","PowerShell","CI/CD"];x.font="500 32px "+FB;x.textBaseline="middle";x.textAlign="left";
+  const cw=t=>x.measureText(t).width+44,rowsOf=tags.reduce((a,t)=>a+cw(t)+14,-14)>W-2*P?[tags.slice(0,3),tags.slice(3)]:[tags];
+  let y=cy+r+96;rowsOf.forEach(row=>{const tot=row.reduce((a,t)=>a+cw(t)+14,-14);let bx=W/2-tot/2;row.forEach(t=>{const w=cw(t);rr(x,bx,y,w,56,28);x.strokeStyle="rgba(255,255,255,.22)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.fillText(t,bx+22,y+29);bx+=w+14});y+=70});
+  /* the text: the largest size that fits the space left */
+  const top=y+44,mw=W-2*P;let fs=48;const lines=f=>{x.font="400 "+f+"px "+FB;let n=0;aboutP.forEach(t=>{let ln="";n++;for(const w of t.split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw&&ln){n++;ln=w}else ln=t2}});return n};
+  while(fs>30&&top+lines(fs)*fs*1.36+(aboutP.length-1)*fs*.5>H-P+fs*.4)fs-=2;
+  x.font="400 "+fs+"px "+FB;x.fillStyle="#cfcac2";x.textAlign="left";x.textBaseline="alphabetic";let ty=top+fs;aboutP.forEach(t=>{ty=wrapT(x,t,P,ty,mw,Math.round(fs*1.36))+fs*.5});
+}
 function buildAbout(s,z0){
   const X=u=>s*(10.05-u),f=-s,Z=z0,W=6.2,H=2.3;
   aboutTex=tex(2400,890,drawAbout);
   const g=new THREE.Group();g.position.set(X(.1),2.22,Z);g.rotation.y=s===-1?Math.PI/2:-Math.PI/2;
-  g.add(mk(new B(W+.08,H+.08,.06),std(0x141518,{roughness:.45,metalness:.5})));
-  const sc=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:aboutTex}));sc.position.z=.032;g.add(sc);
-  g.add(mk(new B(1.4,.7,.06),std(0x18191c),0,0,-.07));
-  const halo=new THREE.Mesh(new THREE.PlaneGeometry(W+.8,H+.8),new THREE.MeshBasicMaterial({color:0xd9a066,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.z=-.085;g.add(halo);
-  g.add(mk(new THREE.SphereGeometry(.013,8,8),glow(0xd4a86a),W/2-.06,-(H/2+.03),.033));S3.add(g);
+  /* two screens on the same mount: the wide one, and an upright one for portrait phones (see layRooms) */
+  const tvSet=(W,H,map)=>{const t=new THREE.Group();t.add(mk(new B(W+.08,H+.08,.06),std(0x141518,{roughness:.45,metalness:.5})));
+    const sc=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map}));sc.position.z=.032;t.add(sc);
+    t.add(mk(new B(Math.min(1.4,W*.5),.7,.06),std(0x18191c),0,0,-.07));
+    const halo=new THREE.Mesh(new THREE.PlaneGeometry(W+.8,H+.8),new THREE.MeshBasicMaterial({color:0xd9a066,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.z=-.085;t.add(halo);
+    t.add(mk(new THREE.SphereGeometry(.013,8,8),glow(0xd4a86a),W/2-.06,-(H/2+.03),.033));g.add(t);return t};
+  aboutTexP=tex(1100,1244,drawAboutP);lay.aL=tvSet(W,H,aboutTex);lay.aP=tvSet(2.3,2.6,aboutTexP);lay.aP.position.y=-.02;lay.aP.visible=false;S3.add(g);
   const wood=std(0x3f2e23,{roughness:.5}),dark=std(0x1c1d21,{roughness:.6,metalness:.3}),metal=std(0x2a2b2f,{roughness:.4,metalness:.7});
   const add=(w,h,d,u,y,dz,m)=>{const o=mk(new B(w,h,d),m,X(u),y,Z+dz);S3.add(o);return o};
   add(.85,.06,3.4,.62,.76,0,wood);
@@ -330,7 +351,7 @@ function buildAbout(s,z0){
 }
 /* Education room: a study with a teaching board, display books, framed course cards and a reading corner */
 const BKC=[0x2a2d33,0x3a3530,0x2f3a36,0x4a3430,0x5a4a32,0x24262a,0x3a4048,0x4a3b2d,0x343a3a,0x6b5a40];   /* muted cloth spines */
-let boardTex=null;
+let boardTex=null,boardTexP=null;
 function drawBoard(x,W,H){
   let sd=5;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#202225");g.addColorStop(1,"#16171a");x.fillStyle=g;x.fillRect(0,0,W,H);   /* slate */
@@ -344,17 +365,26 @@ function drawBoard(x,W,H){
   line(70,170,560,166,"#d4a86a",6);line(70,184,430,182,"#d4a86a",4);
   x.strokeStyle="#efe9dd";x.lineWidth=5;x.beginPath();x.moveTo(690,70);x.lineTo(770,40);x.lineTo(850,70);x.lineTo(770,100);x.closePath();x.stroke();
   x.beginPath();x.moveTo(720,86);x.lineTo(720,118);x.quadraticCurveTo(770,138,820,118);x.lineTo(820,86);x.stroke();line(850,70,850,120,"#d4a86a",5);
-  x.font="600 52px "+CH;x.fillStyle="#b9b2a6";x.fillText(L("DevOps and cyber, step by step","DevOps וסייבר, צעד אחר צעד"),900,100);
+  const pt=W<H*1.6;   /* portrait board: an upright timeline, one row per period (the notes stay in the side panel) */
+  x.font="600 "+(pt?46:52)+"px "+CH;x.fillStyle="#b9b2a6";x.fillText(L("DevOps and cyber, step by step","DevOps וסייבר, צעד אחר צעד"),pt?70:900,pt?238:100,pt?W-140:W-940);
   const cols=[
    {c:"#b4bcc6",y:"2017 – 2020",i:"INT",t:"Cybersecurity Practitioner",n:[L("graduated with distinction","סיום בהצטיינות"),"Windows Server 2016 (2018)","MCSA (2017)"]},
    {c:"#b3c2b6",y:"2021",i:L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),t:L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),n:["Windows Server 2019","Cisco CCNA v7.0","Linux Essentials, CyberOps","IBM QRadar, Check Point R80"]},
    {c:"#d9b47a",y:"2022",i:"SELA",t:L("DevOps Bootcamp","בוטקאמפ DevOps"),n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]},
    {c:"#86c2a6",y:"2022 – "+L("Present","היום"),i:L("Self-directed","לימוד עצמי"),t:L("Self-learning & improving","למידה ושיפור עצמי"),n:[]}];
+  if(pt){const y0=290,gap=26,rh=(H-y0-50-gap*(cols.length-1))/cols.length,fitF=(t,f,w,min)=>{x.font="700 "+f+"px "+CH;while(x.measureText(t).width>w&&f>min){f-=2;x.font="700 "+f+"px "+CH}};
+    cols.forEach((c,k)=>{const y=y0+k*(rh+gap),yw=330;rect(70,y,W-140,rh,c.c);
+      fitF(c.y,72,yw-40,40);x.fillStyle=c.c;x.fillText(c.y,100,y+rh/2,yw-40);
+      line(70+yw,y+22,70+yw,y+rh-22,c.c,3);
+      const tx=100+yw,tw=W-140-yw-60;fitF(c.i,58,tw,34);x.fillStyle="#efe9dd";x.fillText(c.i,tx,y+rh*.36,tw);
+      x.font="600 44px "+CH;x.fillStyle="#d6d0c4";x.fillText(c.t,tx,y+rh*.72,tw);
+      if(k<cols.length-1){const ax=70+yw/2,ay=y+rh+4;line(ax,ay,ax,ay+gap-8,"#efe9dd",4)}});
+    return}
   cols.forEach((c,k)=>{const cx=70+k*445,cy=230,cw=390,ch=530,p=26,mw=cw-2*p;rect(cx,cy,cw,ch,c.c);
     let ys=88;x.font="700 "+ys+"px "+CH;while(x.measureText(c.y).width>mw&&ys>50){ys-=2;x.font="700 "+ys+"px "+CH}
     x.fillStyle=c.c;x.fillText(c.y,cx+p,cy+70);
     let fs=60;x.font="700 "+fs+"px "+CH;while(x.measureText(c.i).width>mw&&fs>34){fs-=2;x.font="700 "+fs+"px "+CH}
-    x.fillStyle="#efe9dd";x.fillText(c.i,cx+p,cy+150);
+    x.fillStyle="#efe9dd";x.fillText(c.i,cx+p,cy+150,mw);
     x.font="600 46px "+CH;x.fillStyle="#e3ddd2";let ln="",ly=cy+210;c.t.split(" ").forEach(w=>{const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw&&ln){x.fillText(ln,cx+p,ly);ly+=48;ln=w}else ln=t2});x.fillText(ln,cx+p,ly);
     line(cx+p,ly+34,cx+cw-p,ly+32,c.c,3);
     x.font="600 36px "+CH;x.fillStyle="#b9b2a6";c.n.forEach((t,j)=>x.fillText("- "+t,cx+p,ly+84+j*46,mw));
@@ -391,6 +421,12 @@ function buildEducation(s,z0){
   bg.add(mk(new B(4.6,.05,.16),fr,0,-1.12,.07));
   [[0xf4f1e6,-1.4],[0xd9b47a,-1.25],[0xb4bcc6,-1.1],[0xc9b9a8,-.95]].forEach(a=>{const c=mk(new THREE.CylinderGeometry(.009,.009,.1,8),std(a[0],{roughness:.9}),a[1],-1.077,.07);c.rotation.z=Math.PI/2;bg.add(c)});
   bg.add(mk(new B(.2,.05,.08),std(0x2a2a2a,{roughness:.9}),1.3,-1.075,.07),mk(new B(.2,.025,.08),woodL,1.3,-1.04,.07));
+  /* the upright board for portrait phones (see layRooms): same frame and tray, timeline layout */
+  boardTexP=tex(1250,1100,drawBoard);if(document.fonts)["700 60px Caveat","600 40px Caveat"].forEach(f=>document.fonts.load(f).then(()=>boardTexP.redraw()));
+  const bp=new THREE.Group(),BW=2.5,BH=2.2;bp.position.copy(bg.position);bp.rotation.y=ry;bp.visible=false;S3.add(bp);
+  bp.add(mk(new B(BW+.2,.1,.1),fr,0,BH/2+.05,0),mk(new B(BW+.2,.1,.1),fr,0,-BH/2-.05,0),mk(new B(.1,BH+.2,.1),fr,-BW/2-.05,0,0),mk(new B(.1,BH+.2,.1),fr,BW/2+.05,0,0));
+  bp.add(mk(new THREE.PlaneGeometry(BW,BH),new THREE.MeshBasicMaterial({map:boardTexP,color:0xe6e6e6}),0,0,.03),mk(new B(BW,.05,.16),fr,0,-BH/2-.12,.07));
+  lay.eL=bg;lay.eP=bp;
   /* credenza with the display books, globe and banker's lamp */
   S3.add(mk(new B(.5,.7,3.9),wood,X(.3),.35,z0),mk(new B(.56,.04,3.96),woodL,X(.3),.72,z0));
   [-1,0,1].forEach(k=>S3.add(mk(new B(.012,.24,1.1),std(0x3a2a20,{roughness:.5}),X(.56),.4,z0+k*1.3),mk(new B(.016,.025,.22),brass,X(.572),.46,z0+k*1.3)));
@@ -534,7 +570,11 @@ function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
     if(!calm)anim.push(t=>{r1.rotation.y=t*.32;r1.rotation.x=Math.sin(t*.21)*.25;r2.rotation.z=t*.27;coreH.material.opacity=.5+Math.sin(t*1.4)*.08});
     const wt=new THREE.Mesh(new THREE.PlaneGeometry(3,.93),new THREE.MeshBasicMaterial({map:tex(768,238,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="left";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText(L("Let’s talk.","בואו נדבר."),6,H*.6);
       c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.085)+"px "+FM;c2.fillText(L("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN","הפרויקט הבא  ·  התפקיד הבא  ·  LINKEDIN"),10,H*.86)}),transparent:true,depthWrite:false}));
-    wt.position.set(x+2.55,2.62,-38.5);S3.add(wt)}   /* right of the centrepiece, clear of the rings and the side panel */
+    wt.position.set(x+2.55,2.62,-38.5);S3.add(wt);
+    /* portrait phones: the same words centred above the rings (see layRooms) */
+    const wp=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.71),new THREE.MeshBasicMaterial({map:tex(832,256,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="center";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText(L("Let’s talk.","בואו נדבר."),W/2,H*.6,W-20);
+      c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.09)+"px "+FM;c2.fillText(L("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN","הפרויקט הבא  ·  התפקיד הבא  ·  LINKEDIN"),W/2,H*.88,W-20)}),transparent:true,depthWrite:false}));
+    wp.position.set(x,3.2,-38.5);wp.visible=false;S3.add(wp);lay.cL=wt;lay.cP=wp}   /* right of the centrepiece, clear of the rings and the side panel */
   place(g,x,z);rug(x,z,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,8);l.position.set(x,2.6,z);S3.add(l)}
 Object.entries(rooms).forEach(([id,r])=>{
   if(id==="contact"){shell(0,-34.55,8,8,r.c);centerpiece(id,-1.8,-36.8);return}
@@ -655,14 +695,21 @@ const camX=id=>id==="education"?4.4:id==="about"?5:id==="projects"?projX():id===
 function tvCar(){return!fineP&&innerWidth-panelW()<760}
 const carPitch=()=>Math.min(1.05,6.7/tvs.length),carH=()=>(carPitch()-.1)*.5625+.34;   /* TV height plus the pager below it */
 function carFree(){const ph=innerWidth<=700,hdr=ph?$("#jump").getBoundingClientRect().bottom:0,po=ph&&panel.classList.contains("open");return[innerWidth-panelW(),Math.max(120,innerHeight-hdr-(po?panel.offsetHeight+10:0))]}
-/* camera distance: the TV takes ~74% of the free width, and the TV with its pager ~86% of the free height */
-function carD(){const th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),wC=carPitch()-.1;return Math.max(1,Math.min(6,Math.max(wC*innerHeight/(2*th*.74*fw),carH()*innerHeight/(2*th*.86*fh))))}
+/* camera distance: the TV takes ~82% of the free width, and the TV with its pager ~86% of the free height */
+function carD(){const th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),wC=carPitch()-.1;return Math.max(1,Math.min(6,Math.max(wC*innerHeight/(2*th*.82*fw),carH()*innerHeight/(2*th*.86*fh))))}
 function layTVs(){if(!tvs.length)return;const on=tvCar(),n=tvs.length,P=carPitch(),sc=(P-.1)/car.w;
   tvs.forEach((v,i)=>{if(on){v.g.position.set(car.s*9.95,1.6,car.z0-car.dir*(i-(n-1)/2)*P);v.bs=sc}else{v.g.position.set(car.s*9.95,v.gp[0],v.gp[1]);v.bs=1}v.g.scale.setScalar(v.bs)});
-  car.lab.visible=on;car.lab.scale.setScalar((P-.1)/.74*.94);car.lab.position.set(car.s*9.93,1.6-(P-.1)*.5625/2-.13,car.z0)}
+  car.lab.visible=on;car.lab.scale.setScalar((P-.1)/.82*.94);car.lab.position.set(car.s*9.93,1.6-(P-.1)*.5625/2-.13,car.z0)}
 function carGo(i){i=Math.max(0,Math.min(tvs.length-1,i));if(i===car.f)return;car.f=i;car.lab.material.map.redraw();buzz();focusCard(i)}
-/* camera poses as [x, z, yaw] */
-const roomPose=id=>{const r=rooms[id];if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;if(id==="projects"&&tvCar())return[sd*(9.95-carD()),tvs[car.f].g.position.z,sd===-1?Math.PI/2:-Math.PI/2];return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
+/* portrait phones: each room frames its main piece (the upright About screen, the timeline board, the contact plinth) to fit the free area
+   between the header and the sheet, tilting up a little when it hangs high. y/h: centre height and size of the piece, m: furthest the room allows */
+function portr(){return innerWidth<=700&&innerWidth<innerHeight}
+const HERO={about:{y:2.2,w:2.45,h:2.75,m:6.6},education:{y:2.25,w:2.75,h:2.5,m:6.6},contact:{x:-1.8,z:-37.7,y:2.05,w:2.4,h:3.6,m:6.8,e:2.15}};   /* e: eye height (contact looks from higher, so the rings sit below the lettering) */
+function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*.88*fw),H.h*innerHeight/(2*th*.88*fh)))),e=H.e||1.6,pt=Math.atan2(H.y-e,d);
+  if(id==="contact")return[H.x,H.z+d,0,pt,e];const sd=rooms[id].side==="L"?-1:1;return[sd*(9.95-d),stops[rooms[id].idx],sd===-1?Math.PI/2:-Math.PI/2,pt]}
+function layRooms(){const P=portr();if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}}
+/* camera poses as [x, z, yaw, pitch, eye height] */
+const roomPose=id=>{const r=rooms[id];if(HERO[id]&&portr())return heroPose(id);if(!r.side)return[0,-33,0];const sd=r.side==="L"?-1:1;if(id==="projects"&&tvCar())return[sd*(9.95-carD()),tvs[car.f].g.position.z,sd===-1?Math.PI/2:-Math.PI/2];return[sd*camX(id),stops[r.idx],sd===-1?Math.PI/2:-Math.PI/2]};
 const doorPose=i=>[DX[i],LZ+2.4,0];
 /* lobby view: back far enough to show the whole wall, and fixed there (desktop). On screens too narrow for that (phones)
    it stands closer and follows the chosen door; the visitor can also drag it along the wall (see drag*) */
@@ -677,9 +724,9 @@ function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR|
   const showN=!fineP&&!inR&&!busy;lnav.classList.toggle("on",showN);lnav.setAttribute("aria-hidden",showN?"false":"true");lnav.querySelectorAll("button").forEach(b=>b.tabIndex=showN?0:-1);
   $("#lnn").textContent=f;$("#lnp").disabled=St.focus===0;$("#lnx").disabled=St.focus===ORDER.length-1;
   $("#prompt").innerHTML=p;document.querySelectorAll("#jump button").forEach(b=>b.classList.toggle("on",b.dataset.r===tgt))}
-function enter(id){St.room=id;sheet(1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",id==="about");if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!(id==="about"&&innerWidth>700))document.body.classList.add("panelopen")},800);ui()}
+function enter(id){St.room=id;sheet(portr()?0:1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",id==="about");if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!(id==="about"&&innerWidth>700))document.body.classList.add("panelopen")},800);ui()}
 function leave(){St.room=null;clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
-const snap=p=>{MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=p[2]};
+const snap=p=>{MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=p[2];MA.p=MB.p=p[3]||0;MA.h=MB.h=p[4]||1.6};
 /* the change of place itself, done while the screen is dark */
 function swap(id){const prev=St.room;if(prev)leave();
   if(id){snap(roomPose(id));enter(id);markVisited(id)}
@@ -883,9 +930,9 @@ function dragEnd(){if(!drag.on){drag.id=-1;return}const proj=drag.x+drag.v*.28;l
 
 /* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
 let shS=1,shD=null;
-function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");if(shS===0)panel.scrollTop=0}
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");$("#pdet").tabIndex=shS===0?0:-1;if(shS===0)panel.scrollTop=0}
 const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false}};
-on(panel,"pointerdown",shGrab);
+on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(1));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
 on(panel,"pointerup",e=>{const d=shD;shD=null;if(!d)return;const dy=e.clientY-d.y;
   if(Math.abs(dy)>36)sheet(shS+(dy<0?1:-1));else if(!d.moved&&e.target.closest(".sh,.kick,h2"))sheet(shS===0?1:0)});
@@ -921,10 +968,10 @@ function portal(){ORDER.forEach(id=>{ldoors[id].vm.uniforms.mixv.value=0});
 
 /* ---------- loop ---------- */
 let baseFov=70,voC=0,voY=0;
-function size(){R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs()}
+function size(){R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
 size();on(window,"resize",size);
 /* two cascaded smoothing stages give every move a soft start and a soft stop, whatever the frame rate */
-const MA={x:0,z:0,y:0},MB={x:0,z:0,y:0},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
+const MA={x:0,z:0,y:0,p:0,h:1.6},MB={x:0,z:0,y:0,p:0,h:1.6},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
 function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/1000,dt=Math.min(.05,Math.max(.001,t-(lastT||t-.016)));perf(t,now/1000-(lastT||now/1000));lastT=t;
   /* transition: approach (from the lobby) and fade out, swap places, fade in */
   let fo=0;
@@ -934,13 +981,13 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   if(t00<0)t00=t;if(!introSkip)fo=Math.max(fo,Math.min(1,1-(t-t00)/.45));   /* a brief dark open, then the lights come on (lobbyFx); clock-timed so slow devices are not held dark */
   if(Math.abs(fo-fop)>.004){fop=fo;fadeEl.style.opacity=fo.toFixed(3)}
   const p=St.room?roomPose(St.room):tr&&!tr.at&&tr.id?doorPose(ORDER.indexOf(tr.id)):lobbyPose(),ty=p[2]+Math.PI*2*Math.round((MB.y-p[2])/(Math.PI*2));
-  if(calm){MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=ty}
+  const tp=p[3]||0,th2=p[4]||1.6;if(calm){MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=ty;MA.p=MB.p=tp;MA.h=MB.h=th2}
   else{const kp=1-Math.exp(-dt/(St.room?.26:.3)),ky=1-Math.exp(-dt/.17);
-    MA.x+=(p[0]-MA.x)*kp;MA.z+=(p[1]-MA.z)*kp;MA.y+=(ty-MA.y)*ky;
+    MA.x+=(p[0]-MA.x)*kp;MA.z+=(p[1]-MA.z)*kp;MA.y+=(ty-MA.y)*ky;MA.p+=(tp-MA.p)*ky;MB.p+=(MA.p-MB.p)*ky;MA.h+=(th2-MA.h)*kp;MB.h+=(MA.h-MB.h)*kp;
     MB.x+=(MA.x-MB.x)*kp;MB.z+=(MA.z-MB.z)*kp;MB.y+=(MA.y-MB.y)*ky}
   if(drag.on&&!St.room){MB.x+=(drag.x-MB.x)*(calm?1:1-Math.exp(-dt/.04));MA.x=MB.x}   /* the finger owns the view while dragging (lightly smoothed: touch events arrive out of step with frames); on release the smoothing eases to the door */
   if(car.d&&car.d.on&&St.room==="projects"){MB.z+=(car.d.z-MB.z)*(calm?1:1-Math.exp(-dt/.04));MA.z=MB.z}   /* carousel: the finger owns the view, as in the lobby */
-  cam.position.set(MB.x,1.6,MB.z);cam.rotation.y=MB.y;cam.fov=baseFov;
+  cam.position.set(MB.x,MB.h,MB.z);cam.rotation.set(MB.p,MB.y,0,"YXZ");cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
   const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
   voC+=((po&&St.room!=="skills"&&St.room!=="contact"?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?panel.offsetHeight+10-hdr:0)/2-voY)*vk;
