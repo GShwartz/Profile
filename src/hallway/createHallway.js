@@ -70,7 +70,7 @@ const rooms={
  about:{name:L("About","אודות"),c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
  skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${L("skill areas. Drag the chart to rotate it, hover or click a slice, or pick a row below.","תחומי מיומנות. גררו את הגלגל כדי לסובב אותו, לחצו על פלח, או בחרו שורה למטה.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
  projects:{name:L("Projects","פרויקטים"),c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">${L("View slides","צפייה במצגת")} (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">${L("Video demo","הדגמת וידאו")}</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">${L("Script","סקריפט")}</a>`:""}</div></div>`).join("")},
- education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[["SELA",[["2022",L("DevOps Bootcamp","בוטקאמפ DevOps")]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),[["2021",L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי")]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020",L("Cybersecurity Practitioner, graduated with distinction","Cybersecurity Practitioner, סיום בהצטיינות")],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
+ education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[[L("Self-directed","לימוד עצמי"),[["2022 – "+L("Present","היום"),L("Self-learning & improving","למידה ושיפור עצמי")]],""],["SELA",[["2022",L("DevOps Bootcamp","בוטקאמפ DevOps")]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),[["2021",L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי")]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020",L("Cybersecurity Practitioner, graduated with distinction","Cybersecurity Practitioner, סיום בהצטיינות")],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
  contact:{name:L("Contact","צור קשר"),c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">${L("Let’s talk about your next project or role.","בואו נדבר על הפרויקט או התפקיד הבא.")}</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">${L("Message me on LinkedIn","שלחו לי הודעה בלינקדאין")} <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
 };
 const stops=[4,-4,-14,-24];
@@ -341,15 +341,17 @@ function drawBoard(x,W,H){
   const cols=[
    {c:"#b4bcc6",y:"2017 – 2020",i:"INT",t:"Cybersecurity Practitioner",n:[L("graduated with distinction","סיום בהצטיינות"),"Windows Server 2016 (2018)","MCSA (2017)"]},
    {c:"#b3c2b6",y:"2021",i:L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),t:L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),n:["Windows Server 2019","Cisco CCNA v7.0","Linux Essentials, CyberOps","IBM QRadar, Check Point R80"]},
-   {c:"#d9b47a",y:"2022",i:"SELA",t:L("DevOps Bootcamp","בוטקאמפ DevOps"),n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]}];
-  cols.forEach((c,k)=>{const cx=70+k*600,cy=230,cw=540,ch=530;rect(cx,cy,cw,ch,c.c);
-    x.fillStyle=c.c;x.font="700 88px "+CH;x.fillText(c.y,cx+30,cy+70);
-    let fs=60;x.font="700 "+fs+"px "+CH;while(x.measureText(c.i).width>cw-60&&fs>34){fs-=2;x.font="700 "+fs+"px "+CH}
-    x.fillStyle="#efe9dd";x.fillText(c.i,cx+30,cy+150);
-    x.font="600 46px "+CH;x.fillStyle="#e3ddd2";let ln="",ly=cy+210;c.t.split(" ").forEach(w=>{const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>cw-60){x.fillText(ln,cx+30,ly);ly+=48;ln=w}else ln=t2});x.fillText(ln,cx+30,ly);
-    line(cx+30,ly+34,cx+cw-30,ly+32,c.c,3);
-    x.font="600 38px "+CH;x.fillStyle="#b9b2a6";c.n.forEach((t,j)=>x.fillText("- "+t,cx+30,ly+84+j*46));
-    if(k<2){const ax=cx+cw+6,ay=cy+ch/2;line(ax,ay,ax+46,ay,"#efe9dd",5);line(ax+28,ay-16,ax+46,ay,"#efe9dd",5);line(ax+28,ay+16,ax+46,ay,"#efe9dd",5)}});
+   {c:"#d9b47a",y:"2022",i:"SELA",t:L("DevOps Bootcamp","בוטקאמפ DevOps"),n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]},
+   {c:"#86c2a6",y:"2022 – "+L("Present","היום"),i:L("Self-directed","לימוד עצמי"),t:L("Self-learning & improving","למידה ושיפור עצמי"),n:[]}];
+  cols.forEach((c,k)=>{const cx=70+k*445,cy=230,cw=390,ch=530,p=26,mw=cw-2*p;rect(cx,cy,cw,ch,c.c);
+    let ys=88;x.font="700 "+ys+"px "+CH;while(x.measureText(c.y).width>mw&&ys>50){ys-=2;x.font="700 "+ys+"px "+CH}
+    x.fillStyle=c.c;x.fillText(c.y,cx+p,cy+70);
+    let fs=60;x.font="700 "+fs+"px "+CH;while(x.measureText(c.i).width>mw&&fs>34){fs-=2;x.font="700 "+fs+"px "+CH}
+    x.fillStyle="#efe9dd";x.fillText(c.i,cx+p,cy+150);
+    x.font="600 46px "+CH;x.fillStyle="#e3ddd2";let ln="",ly=cy+210;c.t.split(" ").forEach(w=>{const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw&&ln){x.fillText(ln,cx+p,ly);ly+=48;ln=w}else ln=t2});x.fillText(ln,cx+p,ly);
+    line(cx+p,ly+34,cx+cw-p,ly+32,c.c,3);
+    x.font="600 36px "+CH;x.fillStyle="#b9b2a6";c.n.forEach((t,j)=>x.fillText("- "+t,cx+p,ly+84+j*46,mw));
+    if(k<3){const ax=cx+cw+6,ay=cy+ch/2;line(ax,ay,ax+46,ay,"#efe9dd",5);line(ax+28,ay-16,ax+46,ay,"#efe9dd",5);line(ax+28,ay+16,ax+46,ay,"#efe9dd",5)}});
 }
 function coverTex(t,sub,yr,col,acc){return tex(256,352,(x,W,H)=>{
   const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,col);g.addColorStop(1,"#0b0f1a");x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -385,8 +387,8 @@ function buildEducation(s,z0){
   /* credenza with the display books, globe and banker's lamp */
   S3.add(mk(new B(.5,.7,3.9),wood,X(.3),.35,z0),mk(new B(.56,.04,3.96),woodL,X(.3),.72,z0));
   [-1,0,1].forEach(k=>S3.add(mk(new B(.012,.24,1.1),std(0x3a2a20,{roughness:.5}),X(.56),.4,z0+k*1.3),mk(new B(.016,.025,.22),brass,X(.572),.46,z0+k*1.3)));
-  [[L("DevOps Bootcamp","בוטקאמפ DevOps"),"SELA","2022","#1d2b4a"],[L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),"2021","#1f4a3d"],["Cybersecurity Practitioner","INT","2019 – 2020","#5a1f2e"],["Windows Server 2016","INT","2018","#2f3b4f"],["MCSA","INT","2017","#8a6a24"],["Cisco CCNA v7.0","Networking","2021","#24364f"]].forEach((b,i)=>{
-    const g=new THREE.Group();g.position.set(X(.3),.95,z0+(i-2.5)*.55);g.rotation.y=ry;
+  [[L("Self-learning & improving","למידה ושיפור עצמי"),L("Self-directed","לימוד עצמי"),"2022 – "+L("Present","היום"),"#2c4a40"],[L("DevOps Bootcamp","בוטקאמפ DevOps"),"SELA","2022","#1d2b4a"],[L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),"2021","#1f4a3d"],["Cybersecurity Practitioner","INT","2019 – 2020","#5a1f2e"],["Windows Server 2016","INT","2018","#2f3b4f"],["MCSA","INT","2017","#8a6a24"],["Cisco CCNA v7.0","Networking","2021","#24364f"]].forEach((b,i)=>{
+    const g=new THREE.Group();g.position.set(X(.3),.95,z0+(i-3)*.5);g.rotation.y=ry;
     const cov=new THREE.MeshBasicMaterial({map:coverTex(b[0],b[1],b[2],b[3],"#d9b66a")}),side=std(parseInt(b[3].slice(1),16),{roughness:.7}),pg=std(0xe9e2d0,{roughness:.9});
     const bk=new THREE.Mesh(new THREE.BoxGeometry(.3,.42,.045),[pg,side,pg,pg,cov,side]);bk.rotation.x=-.14;g.add(bk);S3.add(g)});
   const gt=tex(256,128,(x,W,H)=>{x.fillStyle="#2a3440";x.fillRect(0,0,W,H);x.fillStyle="#6a6450";for(let i=0;i<9;i++){x.beginPath();x.ellipse(rnd()*W,20+rnd()*(H-40),14+rnd()*28,8+rnd()*14,rnd()*3,0,7);x.fill()}});
