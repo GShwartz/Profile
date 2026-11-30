@@ -1060,7 +1060,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   cam.position.set(MB.x,MB.h,MB.z);if(!St.room){const nx=portr()?MB.x:0;LX.name.position.x=nx;LX.done.position.x=nx}   /* portrait: the name stays centred on screen while the wall slides */cam.rotation.set(MB.p,MB.y,0,"YXZ");cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
   const po=panel.classList.contains("open")&&!panel.classList.contains("tvonly"),vk=calm?1:1-Math.exp(-dt*5);
-  voC+=((po?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?innerHeight-panel.getBoundingClientRect().top+10-hdr:0)/2-voY)*vk;
+  voC+=((po?panelW():0)/2-voC)*vk;   /* the skills and contact centrepieces are already placed left of the panel */const hdr=innerWidth<=700?$("#jump").getBoundingClientRect().bottom:0;voY+=((po&&innerWidth<=700?innerHeight-panel.getBoundingClientRect().top+10-hdr:!St.room&&innerWidth>700&&innerHeight<=520?-84:0)/2-voY)*vk;   /* landscape phones, lobby: the view sits 42px lower, so the name on the wall clears the room tabs */
   if(voC>.5||Math.abs(voY)>.5)cam.setViewOffset(innerWidth,innerHeight,voC,voY,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();
   cam.updateProjectionMatrix();
   /* lobby doors: the highlighted one opens a crack, the one being entered (or just left) swings wide */
