@@ -534,7 +534,7 @@ function skillsRoom(s,z0){
   lay.sMono=mono;
 }
 /* the monolith's face: header, the disciplines in two columns, and below a rule the chosen one with its tools (or a prompt) */
-const DIR={P:84,y0:326,rh:82};
+const DIR={P:84,y0:326,rh:76};
 function drawDir(x,W,H){const n=skills.length,rows=Math.ceil(n/2),P=DIR.P,cw=(W-2*P)/2,a=chart.dirA===undefined?-1:chart.dirA;
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#141518");g.addColorStop(1,"#0b0c0e");x.fillStyle=g;x.fillRect(0,0,W,H);
   const gl=x.createRadialGradient(W/2,-40,10,W/2,-40,W*.75);gl.addColorStop(0,"rgba(255,227,194,.14)");gl.addColorStop(1,"rgba(255,227,194,0)");x.fillStyle=gl;x.fillRect(0,0,W,H);   /* the picture light's spill */
