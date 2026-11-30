@@ -29,6 +29,12 @@ kbd{display:inline-grid;place-items:center;min-width:1.45rem;height:1.35rem;padd
 @keyframes hudIn{from{opacity:0}}
 .name{top:calc(22px + env(safe-area-inset-top,0px));left:calc(26px + env(safe-area-inset-left,0px));pointer-events:auto;line-height:1.25;text-align:start;padding:0;cursor:pointer}
 .name b{transition:color .2s}.name:hover b{color:var(--accent)}
+/* the medallion (the favicon) as the brand mark, beside the name and title */
+.name{display:grid;grid-template-columns:auto auto;column-gap:.75rem;align-items:center}.name b,.name span{grid-column:2}
+.name .mark{grid-row:1/3;grid-column:1;width:2.5rem;height:2.5rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));transition:transform .5s var(--ease),filter .3s}
+.name:hover .mark{transform:rotate(-8deg);filter:drop-shadow(0 2px 8px rgba(212,168,106,.35))}
+[dir="rtl"] .name{direction:ltr}[dir="rtl"] .name b,[dir="rtl"] .name span{direction:rtl;text-align:left}   /* the brand is pinned top-left in both languages, so the mark stays on its outer (left) side */
+.toast .seal{width:2.1rem;height:2.1rem;flex:none;margin-inline-start:-.55rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 .name b{display:block;font:600 1.02rem var(--display);letter-spacing:-.01em}
 .name span{display:block;margin-top:.2rem;font:500 .64rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .jump{top:calc(20px + env(safe-area-inset-top,0px));right:calc(22px + env(safe-area-inset-right,0px));display:flex;gap:.15rem;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
@@ -87,7 +93,7 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
 /* phones: a compact two-row header (about 84px). Row 1: name (or the Lobby back button inside a room) and the explored counter. Row 2: the room nav on one line that scrolls sideways. The "html body" prefix beats the generic rules. */
 @media(max-width:700px){
  html body .name{top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;width:max-content;text-align:center;transition:opacity .3s}   /* the brand sits centred; Lobby on the left, the language on the right */
- html body .name b{font-size:.98rem}html body .name span{display:none}
+ html body .name b{font-size:.98rem}html body .name span{display:none}html body .name{column-gap:.5rem}html body .name .mark{grid-row:1;width:1.6rem;height:1.6rem}
  html body .xp{display:none}   /* phones: visited rooms are brass dots on the room tabs instead */
  html body .jump button{position:relative}html body .jump button.v::before{content:"";position:absolute;top:.32rem;inset-inline-end:.28rem;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.9}
  html body .rb{top:calc(9px + env(safe-area-inset-top,0px));left:10px;right:auto;margin:0;width:auto;bottom:auto;transform:translateY(-6px);padding:.38rem .7rem .38rem .5rem;font-size:.8rem}
