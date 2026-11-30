@@ -13,6 +13,16 @@ export const SLIDE_SET = 'hr';
 
 const projects = [
   {
+    title: 'K8s-Base',
+    description: {
+      en: 'A Kubernetes platform from one button: a single build creates the machines and installs a dozen checked systems, from storage and secrets to monitoring and backups, in 22 steps and about 40 minutes.',
+      he: 'פלטפורמת Kubernetes בלחיצת כפתור: בילד אחד יוצר את המכונות ומתקין תריסר מערכות שכל אחת נבדקת, מאחסון וסודות ועד ניטור וגיבויים, ב-22 שלבים ובכ-40 דקות.',
+    },
+    language: 'Kubernetes | Rancher | Helm | Jenkins | Python | Ansible | Go | Vault | Prometheus',
+    year: '2026',
+    slides: { dir: 'k8s-base', count: 11 },
+  },
+  {
     title: 'ISO-Updates',
     description: {
       en: 'A golden-image factory: 34 operating-system images across Linux, FreeBSD and Windows are built, updated and security-scanned automatically, and released only after a person approves.',
