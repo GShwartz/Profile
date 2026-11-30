@@ -8,9 +8,9 @@ import { LOGO, LCOL, PROJ_LOGOS, ABOUT_LOGOS } from "./logos";
 const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div id="fade" aria-hidden="true"></div>
 <div id="vig" aria-hidden="true"></div>
-<button class="hud name" id="home" aria-label="${L("Gil Shwartz — back to the lobby","גיל שוורץ — חזרה ללובי")}"><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></button>
+<button class="hud name" id="home" aria-label="${L("Gil Shwartz — back to the lobby","גיל שוורץ — חזרה ללובי")}"><img class="mark" src="${process.env.PUBLIC_URL}/favicon.svg" alt="" width="40" height="40"><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></button>
 <div class="hud xp" id="xp" aria-live="polite"><span>${L("Explored","נחקרו")}</span><b id="xpn">0</b><span>/ 5</span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
-<div class="hud toast" id="toast" role="status"><p><b>${L("You've seen it all.","ראיתם הכול.")}</b> ${L("Let's talk.","בואו נדבר.")}</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="${L("Dismiss","סגירה")}">✕</button></div>
+<div class="hud toast" id="toast" role="status"><img class="seal" src="${process.env.PUBLIC_URL}/favicon.svg" alt="" width="34" height="34"><p><b>${L("You've seen it all.","ראיתם הכול.")}</b> ${L("Let's talk.","בואו נדבר.")}</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="${L("Dismiss","סגירה")}">✕</button></div>
 <nav class="hud jump" id="jump" aria-label="${L("Rooms","חדרים")}"></nav>
 <button class="hud lg" id="lg" lang="${L("he","en")}" aria-label="${L("עברית — החלפת שפה","English — switch language")}">${L("עברית","English")}</button>
 <div class="hud prompt" id="prompt" aria-live="polite"></div>
@@ -656,7 +656,7 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
   const pr=R.getPixelRatio();
   refl=new Reflector(new THREE.PlaneGeometry(LW,16),{textureWidth:Math.round(innerWidth*pr*.5),textureHeight:Math.round(innerHeight*pr*.5),color:0x8c8c8c,clipBias:.003});
   refl.rotation.x=-Math.PI/2;refl.position.set(0,.002,LZ+6);S3.add(refl);
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(LW,16),std(0xffffff,{map:conc,roughness:.6,metalness:.05,transparent:true,opacity:.8}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.006,LZ+6);S3.add(fl);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(LW,16),std(0xffffff,{map:conc,roughness:.6,metalness:.05,transparent:true,opacity:.8}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.006,LZ+6);fl.renderOrder=-1;S3.add(fl);   /* drawn before every other see-through layer: the door glows, blades and pools lying on it are sorted by distance, and as the phone camera slides along the wall they swapped order with this slab, which covered them every other moment (flicker) */
   /* the wall: piers between the doorways, a lintel over each, a shadow gap at the floor */
   const edges=[-LW/2];DX.forEach(x=>edges.push(x-DW/2,x+DW/2));edges.push(LW/2);
   for(let i=0;i<edges.length;i+=2){const a=edges[i],b=edges[i+1],w=b-a,c=(a+b)/2;box(w,DH,.4,c,DH/2,LZ,wallM);box(w,.045,.02,c,.022,LZ+.205,shadow)}
@@ -962,7 +962,7 @@ on($("#c"),"pointermove",()=>{lastIn=performance.now()/1000;attracted=false});
 
 /* lobby: per-frame effects (intro sequence, wash breathing, visited marks, payoff, attract pulse) */
 const sm=(a,b,v)=>{const x=Math.min(1,Math.max(0,(v-a)/(b-a)));return x*x*(3-2*x)},SLOT=new THREE.Color(0xfff1e0),COVE=new THREE.Color(WARM);
-function lobbyFx(t,dt,t0){const it=introSkip?99:t-t0,inL=!St.room,ke=k=>calm?1:1-Math.exp(-dt*k);
+function lobbyFx(t,dt,t0){const it=introSkip?99:(t-t0)*1.5,   /* the intro clock runs 1.5x: the whole sequence takes ~1.7 s */inL=!St.room,ke=k=>calm?1:1-Math.exp(-dt*k);
   if(!introDone){   /* lights come on in sequence: ceiling slots, wall wash, each door left to right, then the name rises in */
     const s1=sm(.15,.6,it),s2=sm(.5,1.2,it),s4=sm(1.75,2.55,it),gl=.3+.7*sm(.1,1.3,it),dk=dim?.62:1;
     LX.slots.forEach(m=>m.material.color.copy(SLOT).multiplyScalar(s1));LX.cove.material.color.copy(COVE).multiplyScalar(s2);LX.washK=s2;
@@ -1050,7 +1050,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   if(tr){const e=t-tr.t0;
     if(!tr.at){fo=Math.min(1,Math.max(0,(e-(tr.ap-FADE))/FADE));if(e>=tr.ap){tr.at=t;swap(tr.id)}}
     if(tr.at){fo=Math.max(0,1-(t-tr.at)/.5);if(fo===0){tr=null;ui()}}}
-  if(t00<0)t00=t;if(!introSkip)fo=Math.max(fo,Math.min(1,1-(t-t00)/.45));   /* a brief dark open, then the lights come on (lobbyFx); clock-timed so slow devices are not held dark */
+  if(t00<0)t00=t;if(!introSkip)fo=Math.max(fo,Math.min(1,1-(t-t00)/.3));   /* a brief dark open, then the lights come on (lobbyFx); clock-timed so slow devices are not held dark */
   if(Math.abs(fo-fop)>.004){fop=fo;fadeEl.style.opacity=fo.toFixed(3)}
   const p=St.room?roomPose(St.room):tr&&!tr.at&&tr.id?doorPose(ORDER.indexOf(tr.id)):lobbyPose(),ty=p[2]+Math.PI*2*Math.round((MB.y-p[2])/(Math.PI*2));
   const tp=p[3]||0,th2=p[4]||1.6;if(calm){MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=ty;MA.p=MB.p=tp;MA.h=MB.h=th2}

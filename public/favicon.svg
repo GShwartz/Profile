@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A brass-bezelled medallion with a sunburst graphite dial and a raised, polished brass G.
+       The G is the Cinzel capital (SIL Open Font License), converted to a path. -->
+  <defs>
+    <radialGradient id="dial" cx=".4" cy=".32" r=".78"><stop offset="0" stop-color="#2a2b31"/><stop offset=".5" stop-color="#141519"/><stop offset="1" stop-color="#08090b"/></radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".42" stop-color="#fff" stop-opacity=".035"/><stop offset=".43" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <!-- polished brass bezel: several bands of reflection round the ring -->
+    <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".16" stop-color="#d7a964"/><stop offset=".34" stop-color="#7c5629"/><stop offset=".5" stop-color="#f2d197"/><stop offset=".68" stop-color="#9c7038"/><stop offset=".86" stop-color="#e9c584"/><stop offset="1" stop-color="#6e4b22"/></linearGradient>
+    <linearGradient id="fine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dca8"/><stop offset=".5" stop-color="#8f6838"/><stop offset="1" stop-color="#e2bb7a"/></linearGradient>
+    <!-- the G's polished face: highlight, gold, a bright specular band, shadowed foot -->
+    <linearGradient id="gface" x1="0" y1="0" x2=".62" y2="1"><stop offset="0" stop-color="#fff7de"/><stop offset=".18" stop-color="#f0cb88"/><stop offset=".42" stop-color="#c38f4b"/><stop offset=".56" stop-color="#f9e1ad"/><stop offset=".74" stop-color="#b17f42"/><stop offset="1" stop-color="#5e4020"/></linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe3c2" stop-opacity=".18"/><stop offset="1" stop-color="#ffe3c2" stop-opacity="0"/></radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.95"/></filter>
+    <clipPath id="dialClip"><circle cx="32" cy="32" r="27.6"/></clipPath>
+    <path id="G" d="M784 280V115Q760 85 707.0 55.0Q654 25 581.5 5.5Q509 -14 425 -14Q307 -14 219.5 29.5Q132 73 83.5 155.0Q35 237 35 352Q35 465 82.5 546.0Q130 627 220.0 670.5Q310 714 435 714Q490 714 547.5 707.5Q605 701 654.5 691.0Q704 681 733 668L723 477H714Q693 552 656.0 592.5Q619 633 574.5 648.5Q530 664 485 664Q405 664 354.0 626.0Q303 588 279.0 516.5Q255 445 255 342Q255 248 275.5 179.0Q296 110 338.5 73.0Q381 36 447 36Q480 36 510.0 48.0Q540 60 559.5 84.0Q579 108 579 143L580 280Q580 325 529 325H513V335H849V325H834Q782 325 784 280Z" transform="translate(15.439 45.314) scale(0.03747 -0.03747)"/>
+  </defs>
+  <!-- bezel -->
+  <circle cx="32" cy="32" r="31.5" fill="#0b0b0c"/>
+  <circle cx="32" cy="32" r="29.9" fill="none" stroke="url(#bezel)" stroke-width="3.2"/>
+  <circle cx="32" cy="32" r="28.15" fill="none" stroke="#040405" stroke-width=".9"/>
+  <!-- dial -->
+  <g clip-path="url(#dialClip)">
+    <rect width="64" height="64" fill="url(#dial)"/>
+    <path d="M32 32L60.00 32.00M32 32L59.98 32.98M32 32L59.93 33.95M32 32L59.85 34.93M32 32L59.73 35.90M32 32L59.57 36.86M32 32L59.39 37.82M32 32L59.17 38.77M32 32L58.92 39.72M32 32L58.63 40.65M32 32L58.31 41.58M32 32L57.96 42.49M32 32L57.58 43.39M32 32L57.17 44.27M32 32L56.72 45.15M32 32L56.25 46.00M32 32L55.75 46.84M32 32L55.21 47.66M32 32L54.65 48.46M32 32L54.06 49.24M32 32L53.45 50.00M32 32L52.81 50.74M32 32L52.14 51.45M32 32L51.45 52.14M32 32L50.74 52.81M32 32L50.00 53.45M32 32L49.24 54.06M32 32L48.46 54.65M32 32L47.66 55.21M32 32L46.84 55.75M32 32L46.00 56.25M32 32L45.15 56.72M32 32L44.27 57.17M32 32L43.39 57.58M32 32L42.49 57.96M32 32L41.58 58.31M32 32L40.65 58.63M32 32L39.72 58.92M32 32L38.77 59.17M32 32L37.82 59.39M32 32L36.86 59.57M32 32L35.90 59.73M32 32L34.93 59.85M32 32L33.95 59.93M32 32L32.98 59.98M32 32L32.00 60.00M32 32L31.02 59.98M32 32L30.05 59.93M32 32L29.07 59.85M32 32L28.10 59.73M32 32L27.14 59.57M32 32L26.18 59.39M32 32L25.23 59.17M32 32L24.28 58.92M32 32L23.35 58.63M32 32L22.42 58.31M32 32L21.51 57.96M32 32L20.61 57.58M32 32L19.73 57.17M32 32L18.85 56.72M32 32L18.00 56.25M32 32L17.16 55.75M32 32L16.34 55.21M32 32L15.54 54.65M32 32L14.76 54.06M32 32L14.00 53.45M32 32L13.26 52.81M32 32L12.55 52.14M32 32L11.86 51.45M32 32L11.19 50.74M32 32L10.55 50.00M32 32L9.94 49.24M32 32L9.35 48.46M32 32L8.79 47.66M32 32L8.25 46.84M32 32L7.75 46.00M32 32L7.28 45.15M32 32L6.83 44.27M32 32L6.42 43.39M32 32L6.04 42.49M32 32L5.69 41.58M32 32L5.37 40.65M32 32L5.08 39.72M32 32L4.83 38.77M32 32L4.61 37.82M32 32L4.43 36.86M32 32L4.27 35.90M32 32L4.15 34.93M32 32L4.07 33.95M32 32L4.02 32.98M32 32L4.00 32.00M32 32L4.02 31.02M32 32L4.07 30.05M32 32L4.15 29.07M32 32L4.27 28.10M32 32L4.43 27.14M32 32L4.61 26.18M32 32L4.83 25.23M32 32L5.08 24.28M32 32L5.37 23.35M32 32L5.69 22.42M32 32L6.04 21.51M32 32L6.42 20.61M32 32L6.83 19.73M32 32L7.28 18.85M32 32L7.75 18.00M32 32L8.25 17.16M32 32L8.79 16.34M32 32L9.35 15.54M32 32L9.94 14.76M32 32L10.55 14.00M32 32L11.19 13.26M32 32L11.86 12.55M32 32L12.55 11.86M32 32L13.26 11.19M32 32L14.00 10.55M32 32L14.76 9.94M32 32L15.54 9.35M32 32L16.34 8.79M32 32L17.16 8.25M32 32L18.00 7.75M32 32L18.85 7.28M32 32L19.73 6.83M32 32L20.61 6.42M32 32L21.51 6.04M32 32L22.42 5.69M32 32L23.35 5.37M32 32L24.28 5.08M32 32L25.23 4.83M32 32L26.18 4.61M32 32L27.14 4.43M32 32L28.10 4.27M32 32L29.07 4.15M32 32L30.05 4.07M32 32L31.02 4.02M32 32L32.00 4.00M32 32L32.98 4.02M32 32L33.95 4.07M32 32L34.93 4.15M32 32L35.90 4.27M32 32L36.86 4.43M32 32L37.82 4.61M32 32L38.77 4.83M32 32L39.72 5.08M32 32L40.65 5.37M32 32L41.58 5.69M32 32L42.49 6.04M32 32L43.39 6.42M32 32L44.27 6.83M32 32L45.15 7.28M32 32L46.00 7.75M32 32L46.84 8.25M32 32L47.66 8.79M32 32L48.46 9.35M32 32L49.24 9.94M32 32L50.00 10.55M32 32L50.74 11.19M32 32L51.45 11.86M32 32L52.14 12.55M32 32L52.81 13.26M32 32L53.45 14.00M32 32L54.06 14.76M32 32L54.65 15.54M32 32L55.21 16.34M32 32L55.75 17.16M32 32L56.25 18.00M32 32L56.72 18.85M32 32L57.17 19.73M32 32L57.58 20.61M32 32L57.96 21.51M32 32L58.31 22.42M32 32L58.63 23.35M32 32L58.92 24.28M32 32L59.17 25.23M32 32L59.39 26.18M32 32L59.57 27.14M32 32L59.73 28.10M32 32L59.85 29.07M32 32L59.93 30.05M32 32L59.98 31.02" stroke="#fff" stroke-opacity=".035" stroke-width=".32"/>
+    <circle cx="32" cy="32" r="22" fill="url(#halo)"/>
+    <!-- the raised G: a soft cast shadow, bronze extrusion, polished face, catch-light edge, a sparkle -->
+    <use href="#G" fill="#000" opacity=".75" transform="translate(2.31 2.84)" filter="url(#soft)"/>
+    <use href="#G" fill="#4a3217" transform="translate(1.05 1.30)"/>
+    <use href="#G" fill="#8a6234" transform="translate(0.53 0.65)"/>
+    <use href="#G" fill="url(#gface)"/>
+    <use href="#G" fill="none" stroke="#fff8e6" stroke-opacity=".55" stroke-width="0.63" transform="translate(-0.29 -0.29)"/>
+    <path d="M24.2 17.5Q24.2 19.2 25.9 19.2Q24.2 19.2 24.2 20.9Q24.2 19.2 22.5 19.2Q24.2 19.2 24.2 17.5Z" fill="#fffdf6" opacity=".85"/>
+    <rect width="64" height="64" fill="url(#sheen)"/>
+  </g>
+  <circle cx="32" cy="32" r="27.25" fill="none" stroke="url(#fine)" stroke-opacity=".75" stroke-width=".55"/>
+  <!-- glint on the bezel where the light catches it -->
+  <path d="M11.6 12.7Q11.6 14.2 13.1 14.2Q11.6 14.2 11.6 15.7Q11.6 14.2 10.1 14.2Q11.6 14.2 11.6 12.7Z" fill="#fffaf0" opacity=".8"/>
+</svg>
