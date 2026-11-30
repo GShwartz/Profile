@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import createLobby from '../lobby/createLobby';
-import projectsData from '../data/projectsData';
-import { skills, aboutParagraphs, linkedinUrl, mapProjects } from '../data/lobbyData';
-import { he, LANGS } from '../data/i18n';
+import { getContent, LANGS } from '../content';
 import photoUrl from '../assets/images/profile-lobby.jpg';
 
 // Language: ?lang=he|en in the URL, otherwise English. The choice is not remembered between visits,
@@ -27,13 +25,9 @@ function Lobby() {
     document.documentElement.lang = lang;
     document.documentElement.dir = HE ? 'rtl' : 'ltr';
     document.title = HE ? 'גיל שוורץ · מהנדס DevOps' : 'Gil Shwartz';
-    const projects = mapProjects(projectsData).map((p) => (HE && he.projects[p.t] ? { ...p, d: he.projects[p.t] } : p));
     return createLobby(ref.current, {
-      projects,
-      skills: HE ? he.skills : skills,
-      aboutP: HE ? he.aboutParagraphs : aboutParagraphs,
+      ...getContent(lang), // projects, skills, skShort, aboutP, aboutTags, education, linkedin (src/content/)
       photoUrl,
-      linkedin: linkedinUrl,
       lang,
       startRoom,
       onLang: (next, room) => {
