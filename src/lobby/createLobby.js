@@ -33,7 +33,7 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
   <footer class="svfoot"><button class="svproj" id="svpp"></button><span class="svhint">${L("← → to page through · Esc to close","← → לדפדוף · Esc לסגירה")}</span><button class="svproj nx" id="svnp"></button></footer>
 </div>`;
 
-export default function createLobby(root, { projects, skills, aboutP, photoUrl, linkedin, lang = "en", startRoom = null, onLang = null }) {
+export default function createLobby(root, { projects, skills, skShort, aboutP, aboutTags, education, photoUrl, linkedin, lang = "en", startRoom = null, onLang = null }) {
   const HE = lang === "he", L = (en, he) => (HE ? he : en), allTex = [];   /* L("English","עברית"): every visible string */
   const probe = document.createElement("canvas");
   const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
@@ -70,7 +70,7 @@ const rooms={
  about:{name:L("About","אודות"),c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
  skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${fineP?L("disciplines. Point at one on the wall, or pick a row below, to see its tools.","תחומים. הצביעו על אחד על הקיר, או בחרו שורה למטה, כדי לראות את הכלים שלו."):L("disciplines. Tap one on the wall or below to see its tools.","תחומים. הקישו על אחד על הקיר או למטה כדי לראות את הכלים שלו.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
  projects:{name:L("Projects","פרויקטים"),c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">${L("View slides","צפייה במצגת")} (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">${L("Video demo","הדגמת וידאו")}</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">${L("Script","סקריפט")}</a>`:""}</div></div>`).join("")},
- education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>[[L("Self-directed","לימוד עצמי"),[["2022 – "+L("Present","היום"),L("Self-learning & improving","למידה ושיפור עצמי")]],""],["SELA",[["2022",L("DevOps Bootcamp","בוטקאמפ DevOps")]],"Terraform | Azure DevOps | GIT | GitHub | Azure & AWS | Ansible | Grafana & Prometheus"],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),[["2021",L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי")]],"Windows Server 2019 | Cisco networking CCNA v7.0 | Linux Essentials | Cisco CyberOps IBM QRADAR | Checkpoint R80"],["INT",[["2019 – 2020",L("Cybersecurity Practitioner, graduated with distinction","Cybersecurity Practitioner, סיום בהצטיינות")],["2018","Windows Server 2016"],["2017","MCSA"]],""]].map(([s,e,d])=>`<div class="card"><h3>${s}</h3><ul>${e.map(([y,c])=>`<li><b>${y}</b>: ${c}</li>`).join("")}</ul>${d?`<p>${d}</p>`:""}</div>`).join("")},
+ education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>education.map(e=>`<div class="card"><h3>${esc(e.school)}</h3><ul>${e.credentials.filter(c=>c.panel!==false).map(c=>`<li><b>${esc(c.year)}</b>: ${esc(c.title+(c.note?", "+c.note:""))}</li>`).join("")}</ul>${e.topics?`<p>${esc(e.topics)}</p>`:""}</div>`).join("")},
  contact:{name:L("Contact","צור קשר"),c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">${L("Let’s talk about your next project or role.","בואו נדבר על הפרויקט או התפקיד הבא.")}</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">${L("Message me on LinkedIn","שלחו לי הודעה בלינקדאין")} <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
 };
 const stops=[4,-4,-14,-24];
@@ -120,7 +120,7 @@ const FD="'Inter Tight','Heebo','Segoe UI',sans-serif",FB="'Inter','Heebo','Sego
 
 /* Skills: a radial instrument on a graphite plinth. Each skill is a slim matte arc (all the same length: no levels are shown);
    the active one lifts, gains a brass edge and its name turns brass. Names run around the rim; the callout above names the active skill. */
-const skShort=HE?["סקריפטים","ווב","מסדי נתונים","וירטואליזציה","קונטיינרים","ניהול תצורה","CI/CD","ניטור","ענן","IaC","Windows","Linux","ניהול קוד","בינה מלאכותית"]:["Scripting","Web","Databases","Virtualization","Containers","Config Mgmt","CI/CD","Monitoring","Cloud","IaC","Windows","Linux","SCM","Applied AI"];
+/* skShort (the monolith labels) comes from src/content/skills.js */
 function buildChart(g,s){
   const n=skills.length,tilt=new THREE.Group(),spin=new THREE.Group();
   chart.s=s;tilt.rotation.z=.62*s;tilt.position.y=1.25;tilt.scale.setScalar(innerWidth<innerHeight?.66:.8);   /* sized to sit clear of the walls */tilt.add(spin);g.add(tilt);chart.spin=spin;
@@ -287,7 +287,7 @@ function drawAbout(x,W,H){
   x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();if(phImg.complete&&phImg.naturalWidth)x.drawImage(phImg,cx-r,cy-r,2*r,2*r);else{x.fillStyle="#1c1d20";x.fillRect(cx-r,cy-r,2*r,2*r)}x.restore();
   txt(x,L("Gil Shwartz","גיל שוורץ"),cx,572,78,"#efebe4");x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.textAlign="center";x.fillText(L("DEVOPS ENGINEER","מהנדס DEVOPS"),cx,636);
   x.font="500 30px "+FB;x.textAlign="left";
-  [["Docker","Elastic","BASH"],["Python","PowerShell","CI/CD"]].forEach((row,ri)=>{const ws=row.map(t=>x.measureText(t).width+44),tot=ws.reduce((a,b)=>a+b+14,-14);let bx=cx-tot/2;
+  [aboutTags.slice(0,Math.ceil(aboutTags.length/2)),aboutTags.slice(Math.ceil(aboutTags.length/2))].forEach((row,ri)=>{const ws=row.map(t=>x.measureText(t).width+44),tot=ws.reduce((a,b)=>a+b+14,-14);let bx=cx-tot/2;
     row.forEach((t,k)=>{rr(x,bx,712+ri*70,ws[k],52,26);x.strokeStyle="rgba(255,255,255,.2)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.textBaseline="middle";x.fillText(t,bx+22,739+ri*70);bx+=ws[k]+14})});
   const tx=860,tw=W-tx-100;x.textAlign="left";x.textBaseline="middle";
   x.font="500 30px "+FM;x.fillStyle="#d4a86a";if(HE){x.textAlign="right";x.fillText("01  ·  אודות",tx+tw,82);x.textAlign="left"}else x.fillText(L("01  ·  ABOUT","01  ·  אודות"),tx,82);
@@ -304,8 +304,8 @@ function drawAboutP(x,W,H){
   x.font="500 30px "+FM;x.fillStyle="#d4a86a";x.fillText(L("DEVOPS ENGINEER","מהנדס DEVOPS"),tx,cy+62);
   x.fillStyle="rgba(255,255,255,.08)";x.fillRect(P,cy+r+46,W-2*P,2);
   /* tool chips: one centred row, or two when they do not fit */
-  const tags=["Docker","Elastic","BASH","Python","PowerShell","CI/CD"];x.font="500 32px "+FB;x.textBaseline="middle";x.textAlign="left";
-  const cw=t=>x.measureText(t).width+44,rowsOf=tags.reduce((a,t)=>a+cw(t)+14,-14)>W-2*P?[tags.slice(0,3),tags.slice(3)]:[tags];
+  const tags=aboutTags;x.font="500 32px "+FB;x.textBaseline="middle";x.textAlign="left";
+  const cw=t=>x.measureText(t).width+44,rowsOf=tags.reduce((a,t)=>a+cw(t)+14,-14)>W-2*P?[tags.slice(0,Math.ceil(tags.length/2)),tags.slice(Math.ceil(tags.length/2))]:[tags];
   let y=cy+r+96;rowsOf.forEach(row=>{const tot=row.reduce((a,t)=>a+cw(t)+14,-14);let bx=W/2-tot/2;row.forEach(t=>{const w=cw(t);rr(x,bx,y,w,56,28);x.strokeStyle="rgba(255,255,255,.22)";x.lineWidth=2;x.stroke();x.fillStyle="#d9d4cc";x.fillText(t,bx+22,y+29);bx+=w+14});y+=70});
   /* the text: the largest size that fits the space left */
   const top=y+44,mw=W-2*P;let fs=48;const lines=f=>{x.font="400 "+f+"px "+FB;let n=0;aboutP.forEach(t=>{let ln="";n++;for(const w of t.split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw&&ln){n++;ln=w}else ln=t2}});return n};
@@ -367,11 +367,7 @@ function drawBoard(x,W,H){
   x.beginPath();x.moveTo(720,86);x.lineTo(720,118);x.quadraticCurveTo(770,138,820,118);x.lineTo(820,86);x.stroke();line(850,70,850,120,"#d4a86a",5);
   const pt=W<H*1.6;   /* portrait board: an upright timeline, one row per period (the notes stay in the side panel) */
   x.font="600 "+(pt?46:52)+"px "+CH;x.fillStyle="#b9b2a6";x.fillText(L("DevOps and cyber, step by step","DevOps וסייבר, צעד אחר צעד"),pt?70:900,pt?238:100,pt?W-140:W-940);
-  const cols=[
-   {c:"#b4bcc6",y:"2017 – 2020",i:"INT",t:"Cybersecurity Practitioner",n:[L("graduated with distinction","סיום בהצטיינות"),"Windows Server 2016 (2018)","MCSA (2017)"]},
-   {c:"#b3c2b6",y:"2021",i:L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),t:L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),n:["Windows Server 2019","Cisco CCNA v7.0","Linux Essentials, CyberOps","IBM QRadar, Check Point R80"]},
-   {c:"#d9b47a",y:"2022",i:"SELA",t:L("DevOps Bootcamp","בוטקאמפ DevOps"),n:["Terraform, Azure DevOps","Git, GitHub, Azure, AWS","Ansible","Grafana and Prometheus"]},
-   {c:"#86c2a6",y:"2022 – "+L("Present","היום"),i:L("Self-directed","לימוד עצמי"),t:L("Self-learning & improving","למידה ושיפור עצמי"),n:[]}];
+  const cols=education.slice().reverse().map(e=>({c:e.color,y:e.years,i:e.school,t:e.credentials[0].title,n:e.board}));   /* oldest on the left (src/content/education.js) */
   if(pt){const y0=290,gap=26,rh=(H-y0-50-gap*(cols.length-1))/cols.length,fitF=(t,f,w,min)=>{x.font="700 "+f+"px "+CH;while(x.measureText(t).width>w&&f>min){f-=2;x.font="700 "+f+"px "+CH}};
     cols.forEach((c,k)=>{const y=y0+k*(rh+gap),yw=330;rect(70,y,W-140,rh,c.c);
       fitF(c.y,72,yw-40,40);x.fillStyle=c.c;x.fillText(c.y,100,y+rh/2,yw-40);
@@ -430,7 +426,7 @@ function buildEducation(s,z0){
   /* credenza with the display books, globe and banker's lamp */
   S3.add(mk(new B(.5,.7,3.9),wood,X(.3),.35,z0),mk(new B(.56,.04,3.96),woodL,X(.3),.72,z0));
   [-1,0,1].forEach(k=>S3.add(mk(new B(.012,.24,1.1),std(0x3a2a20,{roughness:.5}),X(.56),.4,z0+k*1.3),mk(new B(.016,.025,.22),brass,X(.572),.46,z0+k*1.3)));
-  [[L("Self-learning & improving","למידה ושיפור עצמי"),L("Self-directed","לימוד עצמי"),"2022 – "+L("Present","היום"),"#2c4a40"],[L("DevOps Bootcamp","בוטקאמפ DevOps"),"SELA","2022","#1d2b4a"],[L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),"2021","#1f4a3d"],["Cybersecurity Practitioner","INT","2019 – 2020","#5a1f2e"],["Windows Server 2016","INT","2018","#2f3b4f"],["MCSA","INT","2017","#8a6a24"],["Cisco CCNA v7.0","Networking","2021","#24364f"]].forEach((b,i)=>{
+  education.flatMap(e=>e.credentials.filter(c=>c.book).map(c=>[c.title,c.bookSub||e.school,c.year,c.book])).forEach((b,i)=>{
     const g=new THREE.Group();g.position.set(X(.3),.95,z0+(i-3)*.5);g.rotation.y=ry;
     const cov=new THREE.MeshBasicMaterial({map:coverTex(b[0],b[1],b[2],b[3],"#d9b66a")}),side=std(parseInt(b[3].slice(1),16),{roughness:.7}),pg=std(0xe9e2d0,{roughness:.9});
     const bk=new THREE.Mesh(new THREE.BoxGeometry(.3,.42,.045),[pg,side,pg,pg,cov,side]);bk.rotation.x=-.14;g.add(bk);S3.add(g)});
@@ -458,7 +454,7 @@ function buildEducation(s,z0){
     x.fillStyle="#b08d3c";x.beginPath();x.arc(W-86,H-82,30,0,7);x.fill();x.fillStyle="#f6f1e4";x.beginPath();x.arc(W-86,H-82,22,0,7);x.fill();x.fillStyle="#b08d3c";x.font="700 26px "+FD;x.fillText("★",W-86,H-80)});
   const hangCard=(zw,dIn,u,y,map,w,h)=>{S3.add(mk(new B(w+.08,h+.08,.03),std(0x2a1f18,{roughness:.5}),X(u),y,zw+dIn*.015),mk(new B(.4,.02,.06),glow(0xffd9a0),X(u),y+h/2+.1,zw+dIn*.04));
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color:0xd8d8d8}));pl.position.set(X(u),y,zw+dIn*.034);pl.rotation.y=dIn===1?0:Math.PI;S3.add(pl)};
-  const EC=[["SELA",L("DevOps Bootcamp","בוטקאמפ DevOps"),"2022",""],[L("ITQ & Ministry of Innovation","ITQ ומשרד החדשנות"),L("Cyber Security Hands-On Bootcamp","בוטקאמפ סייבר מעשי"),"2021",""],["INT","Cybersecurity Practitioner","2019 – 2020",L("Graduated with distinction","סיום בהצטיינות")],["INT","Windows Server 2016","2018",""],["INT","MCSA","2017",""]];
+  const EC=education.flatMap(e=>e.credentials.filter(c=>c.card).map(c=>[e.school,c.title,c.year,c.note?c.note[0].toUpperCase()+c.note.slice(1):""]));
   EC.slice(0,3).forEach((e,i)=>hangCard(z0-3.5,1,1.09+i*.62,1.85,cardTex(e[0],e[1],e[2],e[3]),.54,.405));
   EC.slice(3).forEach((e,i)=>hangCard(z0+3.5,-1,1.09+i*.62,1.85,cardTex(e[0],e[1],e[2],e[3]),.54,.405));
   const ck=tex(256,256,(x,W,H)=>{x.fillStyle="#f3ecdc";x.beginPath();x.arc(128,128,124,0,7);x.fill();x.strokeStyle="#1d2a3a";x.fillStyle="#1d2a3a";for(let i=0;i<12;i++){const a=i*Math.PI/6;x.lineWidth=i%3?3:6;x.beginPath();x.moveTo(128+Math.sin(a)*100,128-Math.cos(a)*100);x.lineTo(128+Math.sin(a)*114,128-Math.cos(a)*114);x.stroke()}
