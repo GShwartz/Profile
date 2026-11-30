@@ -39,7 +39,7 @@ export default function createLobby(root, { projects, skills, aboutP, photoUrl, 
   const gl = probe.getContext("webgl") || probe.getContext("experimental-webgl");
   if (!gl) {
     root.innerHTML = '<div class="nogl"><h1>Gil Shwartz</h1><p>DevOps Engineer</p><p>This interactive portfolio needs WebGL, which your browser does not support or has switched off.</p><p><a href="' + linkedin + '" target="_blank" rel="noopener noreferrer">LinkedIn</a></p></div>';
-    return () => { root.innerHTML = ""; };
+    return () => { root.replaceChildren(); };
   }
   root.innerHTML = HUD(L);
   let dead = false, raf = 0;
@@ -61,7 +61,7 @@ export default function createLobby(root, { projects, skills, aboutP, photoUrl, 
     try{pRTs.forEach(t=>t.dispose())}catch(_){}
     R.dispose();
     if (R.forceContextLoss) R.forceContextLoss();
-    root.innerHTML = "";
+    root.replaceChildren();
   }
 
 /* ---------- content ---------- */

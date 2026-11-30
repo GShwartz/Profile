@@ -1,5 +1,5 @@
 // Projects shown in the lobby's Projects room (one TV and one card each, in this order).
-// `slides` points at public/slides/<set>/<dir>/1.jpg ... <count>.jpg (the set is SLIDE_SET in lobbyData.js, 'hr' now), rendered from the .pptx decks (kept locally in Archive/src/assets/slides).
+// `slides` points at public/slides/<set>/<dir>/1.webp ... <count>.webp (the set is SLIDE_SET in lobbyData.js, 'hr' now), rendered from the .pptx decks (kept locally in Archive/src/assets/slides).
 // Optional links: githubLink, demoLink (shown as "Script"), videoLink.
 const projects = [
   {
