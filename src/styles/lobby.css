@@ -103,6 +103,7 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
  html body .xp>*,html body .jump>button{transition:opacity .35s ease,color .25s}   /* the swap fades the pieces, not .xp/.jump themselves: their opacity belongs to the HUD's hudIn fill */
  body:has(.rb.on) .xp>*,body:not(:has(.rb.on)) .jump>button{opacity:0}   /* out: a .35s fade */
  body:not(:has(.rb.on)) .xp>*,body:has(.rb.on) .jump>button{transition-delay:.2s,0s}   /* in: starts .2s in, while the outgoing piece is still fading (an overlapping cross-fade, offset so they never sit at 50/50); the colour change stays immediate */
+ body:has(.rb.on) .xp>*,body:has(.rb.on) .jump>button{transition-duration:.5s,.25s}body:has(.rb.on) .jump>button{transition-delay:.3s,0s}body:has(.rb.on) .xp{transition-delay:.5s}   /* entering a room is a little slower (.5s, the tabs starting .3s in); back to the lobby keeps .35s / .2s */
  html body .jump button{position:relative}html body .jump button.v::before{content:"";position:absolute;top:.32rem;inset-inline-end:.28rem;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.9}
  html body .rb{top:calc(9px + env(safe-area-inset-top,0px));left:10px;right:auto;margin:0;width:auto;bottom:auto;transform:translateY(-6px);padding:.38rem .7rem .38rem .5rem;font-size:.8rem}
  html body .rb.on{transform:none}
