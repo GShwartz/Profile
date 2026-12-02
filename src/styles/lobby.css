@@ -290,7 +290,7 @@ html.a-hc{--text:#fff;--muted:#dedad3;--faint:#c9c5be;--accent:#f2c98c;--line:rg
 html.a-hc #c{filter:contrast(1.2) brightness(1.12)}html.a-hc #vig{display:none}html.a-hc .panel,html.a-hc .a11y{background:#000}
 html.a-mono{filter:grayscale(1)}
 @media(max-width:700px){html:is(.a-fs2,.a-fs3) .name b{display:none}}
-@media(max-width:700px){html:not(.a-fs2,.a-fs3) body .name{translate:-1.05rem 0}}   /* phones: centre the name itself (over the explored meter in the lobby), the mark hanging to its left (half the mark plus the gap: (1.6rem + .5rem) / 2) */   /* phones, large text: the brand keeps only its mark, so the top bar still fits */
+@media(max-width:700px){html:not(.a-fs2,.a-fs3) body .name{translate:-.52rem 0}}   /* phones: halfway between centring the mark + name pair (looked too far right of the explored meter) and centring the name alone (looked too far left): a quarter of (mark 1.6rem + gap .5rem) */   /* phones, large text: the brand keeps only its mark, so the top bar still fits */
 html.a-links a{text-decoration:underline!important;text-underline-offset:3px}
 html.a-links :is(a,button):not(.a11y *){outline:2px solid var(--accent);outline-offset:2px}
 html.a-font{--display:Arial,'Heebo','Segoe UI',system-ui,sans-serif;--body:Arial,'Heebo','Segoe UI',system-ui,sans-serif}
