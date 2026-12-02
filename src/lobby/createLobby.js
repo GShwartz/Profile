@@ -54,7 +54,7 @@ export default function createLobby(root, { projects, skills, skShort, aboutP, a
     cancelAnimationFrame(raf);
     clearTimeout(showT);
     offs.forEach((f) => f());
-    document.body.classList.remove("panelopen");
+    document.body.classList.remove("panelopen", "inroom");
     S3.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       const m = o.material;
@@ -668,7 +668,7 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
   const nm=label(9,2.1,(x,W,H)=>{x.textBaseline="alphabetic";x.textAlign="center";x.fillStyle="#efebe4";x.font="600 "+Math.round(H*.4)+"px "+FD;x.fillText(L("Gil Shwartz","גיל שוורץ"),W/2,H*.52);
     x.fillStyle="rgba(255,255,255,.22)";x.fillRect(W/2-H*.22,H*.64,H*.44,2);
     x.fillStyle=ACC;x.font="500 "+Math.round(H*.085)+"px "+FM;spaced(x,L("DEVOPS ENGINEER","מהנדס DevOps"),W/2,H*.83,H*.045)});
-  nm.position.set(0,5.05,LZ+.21);S3.add(nm);LX.name=nm;
+  nm.position.set(0,5.05,LZ+.21);S3.add(nm);LX.name=nm;LX.ny=5.05;
   /* payoff once every room has been explored: a brass line draws across under the name */
   LX.done=box(1,.014,.01,0,5.05-.14*2.1,LZ+.212,new THREE.MeshBasicMaterial({color:ACC}));LX.done.scale.x=.001;
   /* ceiling: two linear slot lights parallel to the wall */
@@ -765,10 +765,10 @@ const roomPose=id=>{const r=rooms[id];if(HERO[id])return heroPose(id);if(!r.side
 const doorPose=i=>[DX[i],LZ+2.4,0];
 /* lobby view: back far enough to show the whole wall, and fixed there (desktop). On screens too narrow for that (phones)
    it stands closer and follows the chosen door; the visitor can also drag it along the wall (see drag*) */
-function lobbyPose(){const g=lobbyGeo(),x=DX[St.focus];return[g.mx>0?Math.max(-g.mx,Math.min(g.mx,x)):0,LZ+g.d,0]}
+function lobbyPose(){const g=lobbyGeo(),x=DX[St.focus];return[g.mx>0?Math.max(-g.mx,Math.min(g.mx,x)):0,LZ+g.d,0,portr()?-.066:0]}   /* portrait phones: tilted down 3.8 degrees, so the wall fills the top of the screen (level, the dark soffit along the ceiling showed as a bar under the buttons) */
 const fineP=matchMedia("(hover:hover) and (pointer:fine)").matches,K=k=>"<kbd>"+k+"</kbd>",DOT='<span class="dot"></span>';
 function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR||(tr&&tr.id);
-  const showB=!!inR&&!busy;rb.classList.toggle("on",showB);rb.tabIndex=showB?0:-1;rb.setAttribute("aria-hidden",showB?"false":"true");   /* back button: rooms only */
+  const showB=!!inR&&!busy;rb.classList.toggle("on",showB);document.body.classList.toggle("inroom",!!inR&&!(tr&&!tr.id));   /* in a room, or switching between rooms (not while heading back to the lobby): the phone top bar keys off this, so a room-to-room switch keeps the brand and tabs */rb.tabIndex=showB?0:-1;rb.setAttribute("aria-hidden",showB?"false":"true");   /* back button: rooms only */
   const hintR={skills:L("Point at a discipline to see its tools","הצביעו על תחום כדי לראות את הכלים שלו"),projects:L("Click a screen to see its slides","לחצו על מסך כדי לראות את המצגת")}[inR];
   const p=inR?(fineP&&hintR?hintR:"")
     :fineP?K("←")+K("→")+L(" Choose a door"," בחרו דלת")+DOT+K("↵")+"<span>"+L("Enter ","כניסה ל")+"<b>"+f+"</b></span>"+DOT+L("or click any door","או לחצו על דלת"):L("Drag to look along the wall","גררו כדי לסייר לאורך הקיר")+DOT+L("Tap a door to enter","הקישו על דלת כדי להיכנס");
@@ -989,7 +989,7 @@ function lobbyFx(t,dt,t0){const it=introSkip?99:(t-t0)*1.5,   /* the intro clock
     const s1=sm(.15,.6,it),s2=sm(.5,1.2,it),s4=sm(1.75,2.55,it),gl=.3+.7*sm(.1,1.3,it),dk=dim?.62:1;
     LX.slots.forEach(m=>m.material.color.copy(SLOT).multiplyScalar(s1));LX.cove.material.color.copy(COVE).multiplyScalar(s2);LX.washK=s2;
     ORDER.forEach((id,i)=>{const d=ldoors[id];d.iv=sm(.95+i*.16,1.4+i*.16,it);d.lb.material.opacity=d.iv});
-    LX.name.material.opacity=s4;LX.name.position.y=5.05-(1-s4)*.16;
+    LX.name.material.opacity=s4;LX.name.position.y=LX.ny-(1-s4)*.16;
     ambL.intensity=.36*dk*gl;hemL.intensity=.42*dk*gl;hallLights.forEach(([l,b])=>l.intensity=b*dk*gl);
     if(it>2.6)introDone=true}
   const wk=LX.washK===undefined?1:LX.washK;
@@ -1060,7 +1060,8 @@ let baseFov=70,voC=0,voY=0;
 /* iOS Safari's bottom toolbar floats over the page: OB is how much of the layout viewport it covers (layout height minus the small viewport, 100svh).
    The CSS lifts every bottom control above it (--ob, see --sb) and the room framing leaves it out */
 let OB=0,SAFE_L=0;const obP=document.createElement("div");obP.style.cssText="position:fixed;left:0;top:0;width:1px;height:100vh;height:100svh;padding-left:env(safe-area-inset-left,0px);box-sizing:content-box;visibility:hidden;pointer-events:none";root.appendChild(obP);
-function size(){OB=innerWidth<innerHeight?Math.max(0,Math.min(160,Math.round(innerHeight-obP.getBoundingClientRect().height))):0;   /* portrait only: in landscape Safari's bar sits at the top, so nothing covers the bottom */SAFE_L=parseFloat(getComputedStyle(obP).paddingLeft)||0;document.documentElement.style.setProperty("--ob",OB+"px");R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
+function size(){if(LX.name){LX.ny=portr()?5.25:5.05;LX.name.position.y=LX.ny;LX.done.position.y=LX.ny-.14*2.1}   /* portrait phones: the wall name sits a little higher (with the lobby camera tilted down there, 5.45 crowded the top buttons) */
+OB=innerWidth<innerHeight?Math.max(0,Math.min(160,Math.round(innerHeight-obP.getBoundingClientRect().height))):0;   /* portrait only: in landscape Safari's bar sits at the top, so nothing covers the bottom */SAFE_L=parseFloat(getComputedStyle(obP).paddingLeft)||0;document.documentElement.style.setProperty("--ob",OB+"px");R.setPixelRatio(dprQ);R.setSize(innerWidth,innerHeight,false);placeProj();if(refl){const pr=R.getPixelRatio();refl.getRenderTarget().setSize(Math.round(innerWidth*pr*.5),Math.round(innerHeight*pr*.5))}cam.aspect=innerWidth/innerHeight;baseFov=innerWidth<innerHeight?82:70;cam.fov=baseFov;cam.updateProjectionMatrix();layTVs();layRooms()}
 size();on(window,"resize",size);
 /* the page itself never scrolls (everything is fixed); iOS can still shift it, e.g. while the keyboard or a focus moves, so put it straight back */
 on(window,"scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});
