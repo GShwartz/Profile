@@ -4,19 +4,20 @@
  
  --bg:#0b0c0f;--surface:rgba(17,18,22,.82);--surface-2:rgba(255,255,255,.035);--surface-3:rgba(255,255,255,.07);
  --line:rgba(255,255,255,.085);--line-2:rgba(255,255,255,.16);
- --text:#ece8e1;--muted:#94908a;--faint:#625f5a;--accent:#d4a86a;
+ --text:#ece8e1;--muted:#94908a;--faint:#8a867f;--accent:#d4a86a;
  --display:'Inter Tight','Heebo','Segoe UI',system-ui,sans-serif;--body:'Inter','Heebo','Segoe UI',system-ui,sans-serif;--mono:'JetBrains Mono','Heebo',ui-monospace,'Cascadia Mono',Consolas,monospace;
  --ease:cubic-bezier(.2,.8,.2,1);
  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iOS: no automatic text inflation (it overflowed the sheet in landscape) */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);font:400 1rem/1.6 var(--body);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+html{font-size:calc(100% * var(--tz,1))}   /* --tz: the accessibility menu's text size (src/lobby/a11y.js); after the font shorthand above, which would reset it */
 /* phones: the type scales with the screen's short side (rem-based sizes follow), the same in both orientations: ~14px on a small phone, 16px on a 412px one */
-@media(max-width:700px),(max-height:520px){html{font-size:clamp(13px,3.9vmin,17px)}}
+@media(max-width:700px),(max-height:520px){html{font-size:calc(clamp(14px,4.3vmin,18.5px) * var(--tz,1))}}
 #root{height:100%}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
-:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 kbd{display:inline-grid;place-items:center;min-width:1.45rem;height:1.35rem;padding:0 .3rem;margin:0 .08rem;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;font:500 .66rem var(--mono);color:var(--text);background:var(--surface-2);vertical-align:1px}
 
 /* scene overlays */
@@ -59,7 +60,7 @@ body:has(.rb.on) .prompt{bottom:calc(78px + var(--sb))}
 @media not ((hover:hover) and (pointer:fine)){.rb kbd{display:none}}
 
 /* lobby: exploration counter (under the name) and the one-time completion toast */
-.xp{top:calc(66px + env(safe-area-inset-top,0px));left:calc(26px + env(safe-area-inset-left,0px));display:flex;align-items:center;gap:.4rem;pointer-events:none;font:500 .6rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 8px rgba(0,0,0,.75)}
+.xp{top:calc(22px + 2.75rem + env(safe-area-inset-top,0px));left:calc(26px + env(safe-area-inset-left,0px));display:flex;align-items:center;gap:.4rem;pointer-events:none;font:500 .6rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 8px rgba(0,0,0,.75)}
 .xp b{display:inline-block;font-weight:500;color:var(--text)}
 .xp .ticks{display:flex;gap:3px;margin-left:.35rem}
 .xp .ticks i{width:10px;height:2px;border-radius:1px;background:var(--line-2);transition:background .6s,box-shadow .6s}
@@ -110,7 +111,9 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
 .lg{pointer-events:auto;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(22px + var(--sb));padding:.38rem .8rem;border:1px solid var(--line-2);border-radius:999px;
  background:var(--surface);backdrop-filter:blur(12px);font:500 .78rem var(--body);color:var(--muted);transition:color .2s,border-color .2s}
 .lg:hover{color:var(--text);border-color:var(--text)}
-@media(max-width:700px){html body .lg{top:calc(9px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:10px;padding:.3rem .65rem;font-size:.74rem}}
+@media(max-width:700px){html body .lg{top:calc(9px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:calc(10px + 2.1rem + 6px);height:2.1rem;padding:0 .7rem;font-size:.78rem}.lg .lgl{display:none}}   /* phones: the short code (EN / עב) beside the accessibility button */
+@media(min-width:701px){.lg .lgs{display:none}}
+.lg{left:calc(26px + 2.3rem + 8px + env(safe-area-inset-left,0px))}   /* desktop: after the accessibility button */
 /* right-to-left (Hebrew): text flows from the right; spatial controls stay left-to-right because the doors and slides are laid out that way */
 .lnav,.xp,.sv{direction:ltr}
 [dir="rtl"] .rb svg{transform:scaleX(-1)}
@@ -165,7 +168,8 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
 @media(min-width:701px) and (max-height:520px){
  html body .rb{left:calc(26px + env(safe-area-inset-left,0px));right:auto;margin:0;width:auto}
  html body .lg{top:calc(18px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:calc(22px + env(safe-area-inset-right,0px))}
- html body .jump{right:calc(104px + env(safe-area-inset-right,0px))}
+ html body .lg{right:calc(22px + 2.3rem + 8px + env(safe-area-inset-right,0px))}html body .a11yb{top:calc(18px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:calc(22px + env(safe-area-inset-right,0px))}
+ html body .jump{right:calc(104px + 2.3rem + 8px + env(safe-area-inset-right,0px))}
  html body .lnav{bottom:calc(10px + var(--sb))}body:has(.lnav.on) .prompt{bottom:calc(72px + var(--sb))}body:has(.lnav.on) .toast{bottom:calc(118px + var(--sb))}   /* the lobby's door controls sit low */
  /* in rooms, a dark band fades down behind the top navigation so the ceiling light doesn't sit under it (the lobby keeps its lit name) */
  body:has(.rb.on)::before{content:"";position:fixed;left:0;right:0;top:0;z-index:5;pointer-events:none;height:calc(88px + env(safe-area-inset-top,0px));
@@ -250,6 +254,43 @@ body.svopen .hud,body.svopen .panel{visibility:hidden}
 @media(max-height:520px){.svbot{display:none}.svfoot{display:none}}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* accessibility menu (src/lobby/a11y.js): a round button beside the language switch, and a modal dialog */
+.a11yb{pointer-events:auto;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(22px + var(--sb));width:2.3rem;height:2.3rem;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:50%;
+ background:var(--surface);backdrop-filter:blur(12px);color:var(--muted);transition:color .2s,border-color .2s}
+.a11yb:hover{color:var(--text);border-color:var(--text)}
+.a11yb svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.a11yb svg circle{fill:currentColor;stroke:none}
+@media(max-width:700px){html body .a11yb{top:calc(9px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:10px;width:2.1rem;height:2.1rem}}
+.a11y{margin:auto;width:min(26rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:1.3rem 1.3rem 1.2rem;border:1px solid var(--line-2);border-radius:16px;background:#121317;color:var(--text);font:400 1rem/1.5 var(--body)}
+.a11y:modal{overscroll-behavior:contain}
+.a11y::backdrop{background:rgba(5,6,8,.6);overflow:hidden;overscroll-behavior:contain}
+.a11yh{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.a11yh h1{font:600 1.3rem var(--display);letter-spacing:-.01em}
+.a11yx{width:2.5rem;height:2.5rem;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line-2)}.a11yx svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.a11yfs{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:.5rem;padding:.7rem .9rem;border:1px solid var(--line-2);border-radius:12px;margin-bottom:.6rem}
+.a11yfs button{min-width:2.75rem;min-height:2.75rem;border:1px solid var(--line-2);border-radius:10px;font:600 1rem var(--body)}.a11yfs button:disabled{opacity:.45;cursor:default}
+.a11yfs output{min-width:3.4rem;text-align:center;font:500 .95rem var(--mono)}
+.a11yl{list-style:none;display:grid;gap:.45rem}
+.a11yl button{width:100%;min-height:2.9rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem .9rem;border:1px solid var(--line-2);border-radius:12px;text-align:start;font-size:.98rem}
+.a11yl button::after{content:"";flex:none;width:2.3rem;height:1.3rem;border-radius:999px;border:1.5px solid var(--muted);background:radial-gradient(circle at 30% 50%,var(--muted) 0 .4rem,transparent .45rem)}   /* a switch: off = knob at the start */
+[dir="rtl"] .a11yl button::after{background:radial-gradient(circle at 70% 50%,var(--muted) 0 .4rem,transparent .45rem)}
+.a11yl button[aria-pressed="true"]{border-color:var(--accent);background:rgba(212,168,106,.1)}
+.a11yl button[aria-pressed="true"]::after{border-color:var(--accent);background:radial-gradient(circle at 70% 50%,var(--accent) 0 .4rem,transparent .45rem)}
+[dir="rtl"] .a11yl button[aria-pressed="true"]::after{background:radial-gradient(circle at 30% 50%,var(--accent) 0 .4rem,transparent .45rem)}
+.a11yf{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:1rem}
+.a11yf button{min-height:2.75rem;padding:0 1.1rem;border:1px solid var(--line-2);border-radius:999px}
+.a11yf a{color:var(--accent);text-underline-offset:3px}
+@media(forced-colors:active){.a11yl button::after{forced-color-adjust:none;border-color:CanvasText;background:radial-gradient(circle at 30% 50%,CanvasText 0 .4rem,transparent .45rem)}.a11yl button[aria-pressed="true"]::after{border-color:Highlight;background:radial-gradient(circle at 70% 50%,Highlight 0 .4rem,transparent .45rem)}.a11yl button[aria-pressed="true"]{border-color:Highlight}}
+/* the settings, as classes on <html> */
+html.a-hc{--text:#fff;--muted:#dedad3;--faint:#c9c5be;--accent:#f2c98c;--line:rgba(255,255,255,.34);--line-2:rgba(255,255,255,.62);--surface:rgba(0,0,0,.95);--surface-2:rgba(255,255,255,.07);--surface-3:rgba(255,255,255,.14)}
+html.a-hc #c{filter:contrast(1.2) brightness(1.12)}html.a-hc #vig{display:none}html.a-hc .panel,html.a-hc .a11y{background:#000}
+html.a-mono{filter:grayscale(1)}
+@media(max-width:700px){html:is(.a-fs2,.a-fs3) .name b{display:none}}   /* phones, large text: the brand keeps only its mark, so the top bar still fits */
+html.a-links a{text-decoration:underline!important;text-underline-offset:3px}
+html.a-links :is(a,button):not(.a11y *){outline:2px solid var(--accent);outline-offset:2px}
+html.a-font{--display:Arial,'Heebo','Segoe UI',system-ui,sans-serif;--body:Arial,'Heebo','Segoe UI',system-ui,sans-serif}
+html.a-font body *{letter-spacing:.05em!important;word-spacing:.12em!important}html.a-font :is(p,li){line-height:1.8!important}
+html.a-still *{transition:none!important;animation:none!important}
 
 /* no-WebGL fallback */
 .nogl{position:fixed;inset:0;display:grid;place-content:center;gap:.7rem;text-align:center;padding:2rem}
