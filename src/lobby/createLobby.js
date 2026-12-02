@@ -823,7 +823,8 @@ function panelReveal(el){if(panel.classList.contains("peek"))return;const r=el.g
 let pbGo=null,pbRaf=0,pbLast=0;
 const carSheet=()=>St.room==="projects"&&tvCar()&&panel.classList.contains("open")&&!panel.classList.contains("peek");
 function pbView(){const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB);return{pr,top,vh:bot-top,mx:panel.scrollHeight-panel.clientHeight}}
-function carTo(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return null;const v=pbView(),r=el.getBoundingClientRect(),c=r.top+r.height/2-v.pr.top+panel.scrollTop-(v.top-v.pr.top);
+function carTo(i){const cs=document.querySelectorAll("#pb .card[data-i]"),el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return null;const v=pbView();
+  if(el===cs[0])return 0;if(el===cs[cs.length-1])return Math.max(0,v.mx);   /* the ends go all the way: the first card keeps the room's headline in view (the line formula alone scrolled past it) */constr=el.getBoundingClientRect(),c=r.top+r.height/2-v.pr.top+panel.scrollTop-(v.top-v.pr.top);
   return v.mx>1?Math.max(0,Math.min(v.mx,c*v.mx/(v.mx+v.vh))):0}
 function cardHL(i){document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===i))}
 function carShow(i,jump){if(!carSheet()){focusCard(i);return}const s=carTo(i);if(s===null)return;cardHL(i);const now=performance.now(),j=jump||calm||now-pbLast<350;pbLast=now;
