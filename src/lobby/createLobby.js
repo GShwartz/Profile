@@ -748,7 +748,7 @@ function carD(){const th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),wC=carP
 function layTVs(){if(!tvs.length)return;const on=tvCar(),n=tvs.length,P=carPitch(),sc=(P-.1)/car.w;
   tvs.forEach((v,i)=>{if(on){v.g.position.set(car.s*9.95,1.6,car.z0-car.dir*(i-(n-1)/2)*P);v.bs=sc}else{v.g.position.set(car.s*9.95,v.gp[0],v.gp[1]);v.bs=1}v.g.scale.setScalar(v.bs)});
   car.lab.visible=on;car.lab.scale.setScalar((P-.1)/.82*.94);car.lab.position.set(car.s*9.93,1.6-(P-.1)*.5625/2-.13,car.z0)}
-function carGo(i){i=Math.max(0,Math.min(tvs.length-1,i));if(i===car.f)return;car.f=i;car.lab.material.map.redraw();buzz();focusCard(i)}
+function carGo(i){i=Math.max(0,Math.min(tvs.length-1,i));if(i!==car.f){car.f=i;car.lab.material.map.redraw();buzz()}carShow(i)}   /* the details always follow (carShow) */
 /* portrait phones: each room frames its main piece (the upright About screen, the timeline board, the contact plinth) to fit the free area
    between the header and the sheet, tilting up a little when it hangs high. y/h: centre height and size of the piece, m: furthest the room allows */
 function portr(){return innerWidth<=700&&innerWidth<innerHeight}
@@ -813,15 +813,28 @@ function toggleSel(i){chart.sel=chart.sel===i?-1:i;document.querySelectorAll("#p
   const el=document.querySelector('#pb .sk[data-i="'+i+'"]');if(chart.sel>=0&&el)panelReveal(el)}
 /* scroll a row of the panel into view by scrolling the panel alone. Not scrollIntoView: iOS Safari also scrolls the page with it, which shoves the
    whole fixed layout up and, with the phone sheet lowered, scrolls the title out of the bar. Nothing scrolls while the sheet is lowered */
-function panelReveal(el){pbUs=false;if(panel.classList.contains("peek"))return;const r=el.getBoundingClientRect(),pr=panel.getBoundingClientRect();let d=0;
+function panelReveal(el){if(panel.classList.contains("peek"))return;const r=el.getBoundingClientRect(),pr=panel.getBoundingClientRect();let d=0;
   if(r.top<pr.top+8)d=r.top-pr.top-8;else if(r.bottom>pr.bottom-8)d=Math.min(r.bottom-pr.bottom+8,r.top-pr.top-8);if(Math.abs(d)>1)panel.scrollBy({top:d,behavior:calm?"auto":"smooth"})}
-/* phone carousel: scrolling the project cards in the sheet slides the TV row to the matching TV (the camera eases there as for a swipe). The line that picks the card moves
-   from the top of the visible sheet to its bottom as the list scrolls, so the first and last cards are always reachable. Only scrolls the user makes count (pbUs), not panelReveal's */
-let pbUs=false,pbRaf=0;
-function carSync(){pbRaf=0;if(!pbUs||St.room!=="projects"||!tvCar()||tr||car.d||panel.classList.contains("peek"))return;const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB),mx=panel.scrollHeight-panel.clientHeight;if(bot-top<40)return;
-  const y=top+(bot-top)*(mx>1?Math.min(1,panel.scrollTop/mx):0);let b=-1,bd=1e9;document.querySelectorAll("#pb .card[data-i]").forEach(el=>{const r=el.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;b=+el.dataset.i}});
-  if(b<0||b===car.f)return;car.f=b;car.lab.material.map.redraw();buzz();document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===b))}
-on(panel,"touchstart",()=>{pbUs=true},{passive:true});on(panel,"wheel",()=>{pbUs=true},{passive:true});on(panel,"scroll",()=>{if(pbUs&&!pbRaf)pbRaf=requestAnimationFrame(carSync)},{passive:true});
+/* phone carousel <-> details: while the sheet is raised the TV and the card the sheet shows are always the same project.
+   The sheet "shows" the card under a line that moves from the top of the visible sheet to its bottom as the list scrolls (so the first and last cards are reachable);
+   carTo(i) is the inverse, the scroll that puts card i's centre under that line. TV -> details: carShow scrolls there. Details -> TV: carSync on every scroll.
+   pbGo marks a scroll carShow started: its scroll events are ignored until it arrives (or the user touches the sheet), so a smooth scroll never drags the TV
+   back through the cards it passes. Quick successive changes (fast swipes, live updates during a drag) jump instead of scrolling, so the details never lag */
+let pbGo=null,pbRaf=0,pbLast=0;
+const carSheet=()=>St.room==="projects"&&tvCar()&&panel.classList.contains("open")&&!panel.classList.contains("peek");
+function pbView(){const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB);return{pr,top,vh:bot-top,mx:panel.scrollHeight-panel.clientHeight}}
+function carTo(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return null;const v=pbView(),r=el.getBoundingClientRect(),c=r.top+r.height/2-v.pr.top+panel.scrollTop-(v.top-v.pr.top);
+  return v.mx>1?Math.max(0,Math.min(v.mx,c*v.mx/(v.mx+v.vh))):0}
+function cardHL(i){document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===i))}
+function carShow(i,jump){if(!carSheet()){focusCard(i);return}const s=carTo(i);if(s===null)return;cardHL(i);const now=performance.now(),j=jump||calm||now-pbLast<350;pbLast=now;
+  if(Math.abs(panel.scrollTop-s)<2){pbGo=null;return}pbGo={s,t:now};panel.scrollTo({top:s,behavior:j?"auto":"smooth"})}
+function carSync(){pbRaf=0;if(!carSheet()||tr||car.d)return;
+  if(pbGo){if(Math.abs(panel.scrollTop-pbGo.s)>2&&performance.now()-pbGo.t<900)return;pbGo=null}   /* still on its way to the card carShow asked for */
+  const v=pbView();if(v.vh<40)return;const y=v.top+v.vh*(v.mx>1?Math.min(1,panel.scrollTop/v.mx):0);let b=-1,bd=1e9;
+  document.querySelectorAll("#pb .card[data-i]").forEach(el=>{const r=el.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;b=+el.dataset.i}});
+  if(b<0)return;cardHL(b);if(b===car.f)return;car.f=b;car.lab.material.map.redraw();buzz()}
+const pbUser=()=>{pbGo=null};on(panel,"touchstart",pbUser,{passive:true});on(panel,"wheel",pbUser,{passive:true});   /* the user takes over the sheet: stop ignoring its scrolls */
+on(panel,"scroll",()=>{if(!pbRaf)pbRaf=requestAnimationFrame(carSync)},{passive:true});
 function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return;panelReveal(el);el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}
 /* slide viewer: a full-screen overlay that pages through a project's slide images */
 /* Pages: thumbnails, progress bar, preloading, slide transitions, swipe, click zones, full screen.
@@ -880,7 +893,7 @@ svfig.addEventListener("pointercancel",()=>{svSw=null});
 const barHit=()=>ray.intersectObjects(chart.bars.map(b=>b.m))[0],tvHit=()=>ray.intersectObjects(tvs.map(v=>v.screen))[0];
 $("#c").addEventListener("pointerdown",e=>{aim(e);
   if(St.room==="skills"){chart.drag={x:e.clientX,lx:e.clientX,m:false};try{$("#c").setPointerCapture(e.pointerId)}catch(_){}return}
-  if(St.room==="projects"&&tvCar()){car.d={id:e.pointerId,sx:e.clientX,sy:e.clientY,lx:e.clientX,lt:performance.now()/1000,z0:MB.z,z:MB.z,v:0,on:false};try{$("#c").setPointerCapture(e.pointerId)}catch(_){}return}   /* carousel: decided on release (tap or swipe) */
+  if(St.room==="projects"&&tvCar()){car.d={f0:car.f,id:e.pointerId,sx:e.clientX,sy:e.clientY,lx:e.clientX,lt:performance.now()/1000,z0:MB.z,z:MB.z,v:0,on:false};try{$("#c").setPointerCapture(e.pointerId)}catch(_){}return}   /* carousel: decided on release (tap or swipe) */
   if(St.room==="projects"){const h=tvHit();if(h){focusCard(h.object.userData.tv);openSlides(h.object.userData.tv);return}}
   if(!St.room&&!tr){lsw={x:e.clientX,y:e.clientY};if(!fineP){dragStart(e);try{$("#c").setPointerCapture(e.pointerId)}catch(_){}}}});
 $("#c").addEventListener("pointermove",e=>{aim(e);
@@ -899,10 +912,10 @@ const carWpp=()=>2*Math.abs(9.95-Math.abs(MB.x))*Math.tan(baseFov*Math.PI/360)/i
 $("#c").addEventListener("pointermove",e=>{const d=car.d;if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.sx;
   if(!d.on&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-d.sy))d.on=true;if(!d.on)return;
   const za=tvs[0].g.position.z,zb=tvs[tvs.length-1].g.position.z,lo=Math.min(za,zb)-.15,hi=Math.max(za,zb)+.15,now=performance.now()/1000,w=carWpp();
-  d.z=Math.max(lo,Math.min(hi,d.z0-carRd()*dx*w));d.v=d.v*.6+(-carRd()*(e.clientX-d.lx)*w/Math.max(.008,now-d.lt))*.4;d.lx=e.clientX;d.lt=now});
+  d.z=Math.max(lo,Math.min(hi,d.z0-carRd()*dx*w));{let b=0;tvs.forEach((v,i)=>{if(Math.abs(v.g.position.z-d.z)<Math.abs(tvs[b].g.position.z-d.z))b=i});if(b!==car.f){car.f=b;car.lab.material.map.redraw();buzz();carShow(b,true)}}   /* live: the pager and the details follow the TV nearest the view */d.v=d.v*.6+(-carRd()*(e.clientX-d.lx)*w/Math.max(.008,now-d.lt))*.4;d.lx=e.clientX;d.lt=now});
 $("#c").addEventListener("pointerup",e=>{const d=car.d;if(!d||d.id!==e.pointerId)return;car.d=null;
   if(d.on){MA.z=MB.z;const dx=e.clientX-d.sx;let b=0;tvs.forEach((v,i)=>{if(Math.abs(v.g.position.z-d.z)<Math.abs(tvs[b].g.position.z-d.z))b=i});
-    if(b===car.f&&Math.abs(dx)>30)b=car.f+(dx<0?1:-1);carGo(b);return}   /* the TV nearest the view; a short swipe still moves one (finger left = next) */
+    if(b===d.f0&&Math.abs(dx)>30)b=d.f0+(dx<0?1:-1);carGo(b);return}   /* the TV nearest the view; a short swipe still moves one (finger left = next) */
   if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<10&&St.room==="projects"){aim(e);const h=tvHit();if(!h)return;const i=h.object.userData.tv;if(i===car.f)openSlides(i);else carGo(i)}});
 $("#c").addEventListener("pointercancel",()=>{car.d=null});
 /* lobby: a door opens on release, never after a drag (touch drags pan the view; see drag*) */
@@ -1002,7 +1015,7 @@ function dragEnd(){if(!drag.on){drag.id=-1;return}let b=0;DX.forEach((x,i)=>{if(
 
 /* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
 let shS=1,shD=null;
-function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>focusCard(car.f),450);   /* raised in the carousel: show the centred project's card */if(shS===0)panel.scrollTop=0}
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>carShow(car.f,true),450);   /* raised or resized in the carousel (after the .4s height transition): line the details up with the centred TV */if(shS===0)panel.scrollTop=0}
 const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}};   /* captured: the release still counts when the finger has left the bar */
 on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(shS===0?1:0));on($("#pback"),"click",()=>go(null));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
