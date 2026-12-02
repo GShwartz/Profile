@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { LOGO, LCOL, PROJ_LOGOS, ABOUT_LOGOS } from "./logos";
+import { a11yHTML, initA11y, stillWanted } from "./a11y";
 
 const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div id="fade" aria-hidden="true"></div>
@@ -12,7 +13,7 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
 <div class="hud xp" id="xp" aria-live="polite"><span>${L("Explored","נחקרו")}</span><b id="xpn">0</b><span>/ 5</span><span class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
 <div class="hud toast" id="toast" role="status"><img class="seal" src="${process.env.PUBLIC_URL}/favicon.svg" alt="" width="34" height="34"><p><b>${L("You've seen it all.","ראיתם הכול.")}</b> ${L("Let's talk.","בואו נדבר.")}</p><a id="toastl" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="toastx" aria-label="${L("Dismiss","סגירה")}">✕</button></div>
 <nav class="hud jump" id="jump" aria-label="${L("Rooms","חדרים")}"></nav>
-<button class="hud lg" id="lg" lang="${L("he","en")}" aria-label="${L("עברית — החלפת שפה","English — switch language")}">${L("עברית","English")}</button>
+<button class="hud lg" id="lg" lang="${L("he","en")}" aria-label="${L("עברית — החלפת שפה","English — switch language")}"><span class="lgl">${L("עברית","English")}</span><span class="lgs">${L("עב","EN")}</span></button>
 <div class="hud prompt" id="prompt" aria-live="polite"></div>
 <div class="hud lnav" id="lnav" role="group" aria-label="${L("Doors","דלתות")}"><button class="lnb" id="lnp" aria-label="${L("Previous door","הדלת הקודמת")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="lne" id="lne">${L("Enter ","כניסה ל")}<b id="lnn"></b></button><button class="lnb" id="lnx" aria-label="${L("Next door","הדלת הבאה")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <button class="hud rb" id="rb" aria-label="${L("Back to the lobby","חזרה ללובי")}" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${L("Lobby","לובי")}</span><kbd>Esc</kbd></button>
@@ -31,7 +32,8 @@ const HUD = L => `<canvas id="c" aria-hidden="true"></canvas>
   </div>
   <div class="svbot"><p class="svrot">${L("Turn your phone sideways for a bigger view","סובבו את הטלפון לתצוגה גדולה יותר")}</p><div class="svprog" aria-hidden="true"><i id="svpr"></i></div><nav class="svth" id="svth" aria-label="${L("Slides","שקפים")}"></nav></div>
   <footer class="svfoot"><button class="svproj" id="svpp"></button><span class="svhint">${L("← → to page through · Esc to close","← → לדפדוף · Esc לסגירה")}</span><button class="svproj nx" id="svnp"></button></footer>
-</div>`;
+</div>
+${a11yHTML(L, process.env.PUBLIC_URL)}`;
 
 export default function createLobby(root, { projects, skills, skShort, aboutP, aboutTags, education, photoUrl, linkedin, lang = "en", startRoom = null, onLang = null }) {
   const HE = lang === "he", L = (en, he) => (HE ? he : en), allTex = [];   /* L("English","עברית"): every visible string */
@@ -42,6 +44,7 @@ export default function createLobby(root, { projects, skills, skShort, aboutP, a
     return () => { root.replaceChildren(); };
   }
   root.innerHTML = HUD(L);
+  const baseTitle = document.title;   /* set by Lobby.jsx; rooms prefix their name (enter / leave) */
   let dead = false, raf = 0;
   const offs = [];
   const on = (t, e, f, o) => { t.addEventListener(e, f, o); offs.push(() => t.removeEventListener(e, f, o)); };
@@ -76,7 +79,7 @@ const rooms={
 const stops=[4,-4,-14,-24];
 
 /* ---------- scene ---------- */
-const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=s=>document.querySelector(s);let calm=stillWanted();   /* no motion: the OS setting or the accessibility menu (updated live, see initA11y below) */
 const R=new THREE.WebGLRenderer({canvas:$("#c"),antialias:true});const QPIN=/[?&]q=hi\b/.test(location.search);let dprQ=Math.min(2,Math.max(devicePixelRatio||1,1.5));R.setPixelRatio(dprQ);
 const S3=new THREE.Scene();S3.background=new THREE.Color(0x0b0c0f);S3.fog=new THREE.Fog(0x0b0c0f,16,52);
 const cam=new THREE.PerspectiveCamera(70,1,.1,80);cam.position.set(0,1.6,4);
@@ -599,7 +602,7 @@ function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
     const r1=mk(new THREE.TorusGeometry(.62,.016,12,160),brass,0,1.75,0),r2=mk(new THREE.TorusGeometry(.48,.012,12,140),brass,0,1.75,0);r2.rotation.x=Math.PI/2;
     const core=mk(new THREE.SphereGeometry(.1,32,24),glow(0xffe3c2),0,1.75,0),coreH=new THREE.Sprite(new THREE.SpriteMaterial({map:poolT,color:0xffd8a8,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
     coreH.scale.set(1.1,1.1,1);coreH.position.set(0,1.75,0);g.add(r1,r2,core,coreH);
-    if(!calm)anim.push(t=>{r1.rotation.y=t*.32;r1.rotation.x=Math.sin(t*.21)*.25;r2.rotation.z=t*.27;coreH.material.opacity=.5+Math.sin(t*1.4)*.08});
+    anim.push(t=>{if(calm)return;r1.rotation.y=t*.32;r1.rotation.x=Math.sin(t*.21)*.25;r2.rotation.z=t*.27;coreH.material.opacity=.5+Math.sin(t*1.4)*.08});
     const wt=new THREE.Mesh(new THREE.PlaneGeometry(3,.93),new THREE.MeshBasicMaterial({map:tex(768,238,(c2,W,H)=>{c2.textBaseline="alphabetic";c2.textAlign="left";c2.fillStyle="#efebe4";c2.font="600 "+Math.round(H*.5)+"px "+FD;c2.fillText(L("Let’s talk.","בואו נדבר."),6,H*.6);
       c2.fillStyle="#d4a86a";c2.font="500 "+Math.round(H*.085)+"px "+FM;c2.fillText(L("NEXT PROJECT  ·  NEXT ROLE  ·  LINKEDIN","הפרויקט הבא  ·  התפקיד הבא  ·  LINKEDIN"),10,H*.86)}),transparent:true,depthWrite:false}));
     wt.position.set(x+2.55,2.62,-38.5);S3.add(wt);
@@ -775,8 +778,8 @@ function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR|
   $("#prompt").innerHTML=p;document.querySelectorAll("#jump button").forEach(b=>b.classList.toggle("on",b.dataset.r===tgt))}
 /* About on a wide, tall screen: the wall screen carries the content, so the panel stays hidden. Landscape phones (short) keep the panel: the wall text is too small there */
 const tvOnly=id=>id==="about"&&innerWidth>700&&innerHeight>520;
-function enter(id){St.room=id;sheet(portr()?0:1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",tvOnly(id));if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!tvOnly(id))document.body.classList.add("panelopen")},800);ui()}
-function leave(){St.room=null;clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
+function enter(id){St.room=id;document.title=rooms[id].name+" · "+baseTitle;sheet(portr()?0:1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",tvOnly(id));if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!tvOnly(id))document.body.classList.add("panelopen")},800);ui()}
+function leave(){St.room=null;document.title=baseTitle;clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
 const snap=p=>{MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=p[2];MA.p=MB.p=p[3]||0;MA.h=MB.h=p[4]||1.6};
 /* the change of place itself, done while the screen is dark */
 function swap(id){const prev=St.room;if(prev)leave();
@@ -800,6 +803,7 @@ function right(){if(!St.room&&!tr&&St.focus<ORDER.length-1){St.focus++;St.hover=
 rb.onclick=down;$("#home").onclick=()=>{if(St.room)down()};   /* the name is a home link: back to the lobby */$("#bk").onclick=down;$("#lnp").onclick=left;$("#lnx").onclick=right;$("#lne").onclick=up;
 $("#jump").onclick=e=>{const b=e.target.closest("[data-r]");if(b)goRoom(b.dataset.r)};
 on(window,"keydown",e=>{
+  if(a11yOpen())return;   /* the accessibility menu (a modal dialog) owns the keyboard */
   if(svP>=0){svKey(e);return}   /* slide viewer open: it owns the keyboard */
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==="Enter"&&e.target.closest("button,a"))return;
   const k={ArrowUp:up,ArrowDown:down,ArrowLeft:left,ArrowRight:right,Enter:up,Escape:()=>St.room&&down()}[e.key];if(k){e.preventDefault();k()}});
@@ -809,8 +813,15 @@ function toggleSel(i){chart.sel=chart.sel===i?-1:i;document.querySelectorAll("#p
   const el=document.querySelector('#pb .sk[data-i="'+i+'"]');if(chart.sel>=0&&el)panelReveal(el)}
 /* scroll a row of the panel into view by scrolling the panel alone. Not scrollIntoView: iOS Safari also scrolls the page with it, which shoves the
    whole fixed layout up and, with the phone sheet lowered, scrolls the title out of the bar. Nothing scrolls while the sheet is lowered */
-function panelReveal(el){if(panel.classList.contains("peek"))return;const r=el.getBoundingClientRect(),pr=panel.getBoundingClientRect();let d=0;
+function panelReveal(el){pbUs=false;if(panel.classList.contains("peek"))return;const r=el.getBoundingClientRect(),pr=panel.getBoundingClientRect();let d=0;
   if(r.top<pr.top+8)d=r.top-pr.top-8;else if(r.bottom>pr.bottom-8)d=Math.min(r.bottom-pr.bottom+8,r.top-pr.top-8);if(Math.abs(d)>1)panel.scrollBy({top:d,behavior:calm?"auto":"smooth"})}
+/* phone carousel: scrolling the project cards in the sheet slides the TV row to the matching TV (the camera eases there as for a swipe). The line that picks the card moves
+   from the top of the visible sheet to its bottom as the list scrolls, so the first and last cards are always reachable. Only scrolls the user makes count (pbUs), not panelReveal's */
+let pbUs=false,pbRaf=0;
+function carSync(){pbRaf=0;if(!pbUs||St.room!=="projects"||!tvCar()||tr||car.d||panel.classList.contains("peek"))return;const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB),mx=panel.scrollHeight-panel.clientHeight;if(bot-top<40)return;
+  const y=top+(bot-top)*(mx>1?Math.min(1,panel.scrollTop/mx):0);let b=-1,bd=1e9;document.querySelectorAll("#pb .card[data-i]").forEach(el=>{const r=el.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;b=+el.dataset.i}});
+  if(b<0||b===car.f)return;car.f=b;car.lab.material.map.redraw();buzz();document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===b))}
+on(panel,"touchstart",()=>{pbUs=true},{passive:true});on(panel,"wheel",()=>{pbUs=true},{passive:true});on(panel,"scroll",()=>{if(pbUs&&!pbRaf)pbRaf=requestAnimationFrame(carSync)},{passive:true});
 function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return;panelReveal(el);el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}
 /* slide viewer: a full-screen overlay that pages through a project's slide images */
 /* Pages: thumbnails, progress bar, preloading, slide transitions, swipe, click zones, full screen.
@@ -1076,6 +1087,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   fx(t);anim.forEach(f=>f(t));portal();R.render(S3,cam)}
 /* lighting is always "dim" (the soft option and its toggle were removed); the intro scales its fade-in by this too */
 const dim=true;ambL.intensity=.36*.62;hemL.intensity=.42*.62;hallLights.forEach(([l,b])=>l.intensity=b*.62);
+const a11yOpen=initA11y($,on,()=>{calm=stillWanted();if(calm)introSkip=true;size()});   /* src/lobby/a11y.js: text size, contrast, greyscale, links, font, motion */
 $("#lg").onclick=()=>{if(onLang)onLang(HE?"en":"he",St.room||(tr&&tr.id)||null)};
 if(startRoom&&rooms[startRoom]){introSkip=true;St.focus=ORDER.indexOf(startRoom);swap(startRoom)}   /* language switch: back in the same room, no intro */
 if(HE&&document.fonts)Promise.all(["400","500","600","700"].map(w=>document.fonts.load(w+" 40px Heebo","אבגד"))
