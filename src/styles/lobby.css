@@ -32,8 +32,11 @@ kbd{display:inline-grid;place-items:center;min-width:1.45rem;height:1.35rem;padd
 .name b{transition:color .2s}.name:hover b{color:var(--accent)}
 /* the medallion (the favicon) as the brand mark, beside the name and title */
 .name{display:grid;grid-template-columns:auto auto;column-gap:.75rem;align-items:center}.name b,.name span{grid-column:2}
-.name .mark{grid-row:1/3;grid-column:1;width:2.5rem;height:2.5rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));transition:transform .5s var(--ease),filter .3s}
-.name:hover .mark{transform:rotate(-8deg);filter:drop-shadow(0 2px 8px rgba(212,168,106,.35))}
+.name .mark{grid-row:1/3;grid-column:1;width:2.5rem;height:2.5rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));transition:filter .3s}
+/* hover: the medallion turns over once like a tossed coin and lands face-up (an animation, so leaving mid-flip doesn't spin it back) */
+.name:hover .mark{filter:drop-shadow(0 2px 8px rgba(212,168,106,.35))}
+@media(hover:hover){.name:hover .mark{animation:coinflip .9s var(--ease)}}
+@keyframes coinflip{from{transform:perspective(12rem) rotateY(0)}to{transform:perspective(12rem) rotateY(360deg)}}
 [dir="rtl"] .name{direction:ltr}[dir="rtl"] .name b,[dir="rtl"] .name span{direction:rtl;text-align:left}   /* the brand is pinned top-left in both languages, so the mark stays on its outer (left) side */
 .toast .seal{width:2.1rem;height:2.1rem;flex:none;margin-inline-start:-.55rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 .name b{display:block;font:600 1.02rem var(--display);letter-spacing:-.01em}
