@@ -98,15 +98,15 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
 @media(max-width:700px){
  html body .name{top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;width:max-content;text-align:center;transition:opacity .3s}   /* the brand sits centred; Lobby on the left, the language on the right */
  html body .name b{font-size:.98rem}html body .name span{display:none}html body .name{column-gap:.5rem}html body .name .mark{grid-row:1;width:1.6rem;height:1.6rem}
- html body .xp{display:none}   /* phones: visited rooms are brass dots on the room tabs instead */
+ html body .xp{top:calc(58px + env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;width:max-content;font-size:.66rem}   /* phones, lobby: the explored meter takes the room tabs' place under the brand (the doors are the navigation) */
+ body:has(.rb.on) .xp,body:not(:has(.rb.on)) .jump{visibility:hidden}   /* phones, in a room: the tabs again; visited rooms are brass dots on them (visibility, not display: switching display back on would restart the HUD's delayed fade-in) */
  html body .jump button{position:relative}html body .jump button.v::before{content:"";position:absolute;top:.32rem;inset-inline-end:.28rem;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.9}
  html body .rb{top:calc(9px + env(safe-area-inset-top,0px));left:10px;right:auto;margin:0;width:auto;bottom:auto;transform:translateY(-6px);padding:.38rem .7rem .38rem .5rem;font-size:.8rem}
  html body .rb.on{transform:none}
- html body .jump>:first-child{margin-inline-start:auto}html body .jump>:last-child{margin-inline-end:auto}   /* centred when the tabs fit, still scrollable when they do not */
- html body .jump{top:calc(50px + env(safe-area-inset-top,0px));left:6px;right:6px;max-width:none;flex-wrap:nowrap;justify-content:flex-start;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+ html body .jump{top:calc(50px + env(safe-area-inset-top,0px));left:6px;right:6px;max-width:none;flex-wrap:nowrap;justify-content:flex-start;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 18px),transparent 100%)}
  html body .jump::-webkit-scrollbar{display:none}
- html body .jump button{flex:none;min-height:40px;padding:.4rem .7rem;font-size:.84rem}html body .jump button i{display:none}html body .jump button::after{left:.6rem;right:.6rem}}
+ html body .jump button{flex:1 1 auto;justify-content:center;min-height:40px;padding:.4rem .35rem;font-size:.84rem;white-space:nowrap}   /* the tabs share the width (tight padding on narrow phones), so all five always fit; the strip only scrolls as a last resort */html body .jump button i{display:none}html body .jump button::after{left:.6rem;right:.6rem}}
 
 @media(max-width:700px){body::before{content:"";position:fixed;left:0;right:0;top:0;z-index:5;pointer-events:none;
   height:calc(108px + env(safe-area-inset-top,0px));background:linear-gradient(180deg,rgba(11,12,15,.96) 0,rgba(11,12,15,.9) 72%,rgba(11,12,15,0) 100%)}}
