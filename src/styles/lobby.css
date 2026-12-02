@@ -98,12 +98,13 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
 @media(max-width:700px){
  html body .name{top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;width:max-content;text-align:center;transition:opacity .3s}   /* the brand sits centred; Lobby on the left, the language on the right */
  html body .name b{font-size:.98rem}html body .name span{display:none}html body .name{column-gap:.5rem}html body .name .mark{grid-row:1;width:1.6rem;height:1.6rem}
- html body .xp{top:calc(58px + env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;width:max-content;font-size:.66rem}   /* phones, lobby: the explored meter takes the room tabs' place under the brand (the doors are the navigation) */
- body:has(.rb.on) .xp,body:not(:has(.rb.on)) .jump{visibility:hidden;transition:visibility 0s .35s}   /* phones, in a room: the tabs again; visited rooms are brass dots on them (visibility, not display: switching display back on would restart the HUD's delayed fade-in; hidden only once the pieces below have faded) */
- html body .xp>*,html body .jump>button{transition:opacity .35s ease,color .25s}   /* the swap fades the pieces, not .xp/.jump themselves: their opacity belongs to the HUD's hudIn fill */
- body:has(.rb.on) .xp>*,body:not(:has(.rb.on)) .jump>button{opacity:0}   /* out: a .35s fade */
- body:not(:has(.rb.on)) .xp>*,body:has(.rb.on) .jump>button{transition-delay:.2s,0s}   /* in: starts .2s in, while the outgoing piece is still fading (an overlapping cross-fade, offset so they never sit at 50/50); the colour change stays immediate */
- body:has(.rb.on) .xp>*,body:has(.rb.on) .jump>button{transition-duration:.5s,.25s}body:has(.rb.on) .jump>button{transition-delay:.3s,0s}body:has(.rb.on) .xp{transition-delay:.5s}   /* entering a room is a little slower (.5s, the tabs starting .3s in); back to the lobby keeps .35s / .2s */
+ html body .xp{top:auto;bottom:calc(12px + var(--sb));left:0;right:0;margin-inline:auto;width:max-content;font-size:.66rem}   /* phones, lobby: no brand and no tabs up top (the doors are the navigation; the wall carries the name); the explored meter sits centred under the door controls */
+ html body .lnav{bottom:calc(36px + var(--sb))}body:has(.lnav.on) .prompt{bottom:calc(102px + var(--sb))}body:has(.lnav.on) .toast{bottom:calc(148px + var(--sb))}   /* the door controls, their hint and the payoff toast move up to make room for it */
+ body.inroom .xp,body:not(.inroom) .jump,body:not(.inroom) .name{visibility:hidden;transition:visibility 0s .35s}   /* phones, in a room: the tabs again; visited rooms are brass dots on them (visibility, not display: switching display back on would restart the HUD's delayed fade-in; hidden only once the pieces below have faded) */
+ html body .xp>*,html body .jump>button{transition:opacity .35s ease,color .25s}html body .name>*{transition:opacity .35s ease,filter .3s}   /* the swap fades the pieces, not .xp/.jump themselves: their opacity belongs to the HUD's hudIn fill */
+ body.inroom .xp>*,body:not(.inroom) .jump>button,body:not(.inroom) .name>*{opacity:0}   /* out: a .35s fade */
+ body:not(.inroom) .xp>*,body.inroom .jump>button,body.inroom .name>*{transition-delay:.2s,0s}   /* in: starts .2s in, while the outgoing piece is still fading (an overlapping cross-fade, offset so they never sit at 50/50); the colour change stays immediate */
+ body.inroom .xp>*,body.inroom .jump>button,body.inroom .name>*{transition-duration:.5s,.25s}body.inroom .jump>button,body.inroom .name>*{transition-delay:.3s,0s}body.inroom .xp{transition-delay:.5s}   /* entering a room is a little slower (.5s, the tabs starting .3s in); back to the lobby keeps .35s / .2s */
  html body .jump button{position:relative}html body .jump button.v::before{content:"";position:absolute;top:.32rem;inset-inline-end:.28rem;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.9}
  html body .rb{top:calc(9px + env(safe-area-inset-top,0px));left:10px;right:auto;margin:0;width:auto;bottom:auto;transform:translateY(-6px);padding:.38rem .7rem .38rem .5rem;font-size:.8rem}
  html body .rb.on{transform:none}
@@ -112,8 +113,11 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
  html body .jump::-webkit-scrollbar{display:none}
  html body .jump button{flex:1 1 auto;justify-content:center;min-height:40px;padding:.4rem .35rem;font-size:.84rem;white-space:nowrap}   /* the tabs share the width (tight padding on narrow phones), so all five always fit; the strip only scrolls as a last resort */html body .jump button i{display:none}html body .jump button::after{left:.6rem;right:.6rem}}
 
-@media(max-width:700px){body::before{content:"";position:fixed;left:0;right:0;top:0;z-index:5;pointer-events:none;
-  height:calc(108px + env(safe-area-inset-top,0px));background:linear-gradient(180deg,rgba(11,12,15,.96) 0,rgba(11,12,15,.9) 72%,rgba(11,12,15,0) 100%)}}
+/* phones: a graphite band (#1a1b20, lighter than the page) behind the top bar, eased to nothing (many stops, so it has no visible edge). Only rooms have one now (behind the tabs; it fades in and out with them) */
+@media(max-width:700px){body::before,body::after{content:"";position:fixed;left:0;right:0;top:0;z-index:5;pointer-events:none;transition:opacity .5s ease}
+  body::before{display:none}   /* lobby: no band; the language and accessibility buttons float over the scene (the user removed it) */
+  body::after{z-index:4;opacity:0;height:calc(126px + env(safe-area-inset-top,0px));background:linear-gradient(180deg,rgba(26,27,32,.96) 0,rgba(26,27,32,.9) 58%,rgba(26,27,32,.76) 67%,rgba(26,27,32,.56) 75%,rgba(26,27,32,.36) 82%,rgba(26,27,32,.19) 89%,rgba(26,27,32,.07) 95%,rgba(26,27,32,0) 100%)}
+  body.inroom::before{opacity:0}body.inroom::after{opacity:1}}
 /* language switch (English / עברית): bottom-left on desktop, top-right in the phone header */
 .lg{pointer-events:auto;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(22px + var(--sb));padding:.38rem .8rem;border:1px solid var(--line-2);border-radius:999px;
  background:var(--surface);backdrop-filter:blur(12px);font:500 .78rem var(--body);color:var(--muted);transition:color .2s,border-color .2s}
