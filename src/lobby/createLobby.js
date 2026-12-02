@@ -208,8 +208,8 @@ function buildTVs(s,z0){
 function wrapT(x,t,px,py,mw,lh){let ln="",y=py;const al=x.textAlign;if(HE){x.textAlign="right";px+=mw}   /* Hebrew: right-aligned */
   for(const w of t.split(" ")){const t2=ln?ln+" "+w:w;if(x.measureText(t2).width>mw){x.fillText(ln,px,y);y+=lh;ln=w}else ln=t2}x.fillText(ln,px,y);x.textAlign=al;return y+lh}
 /* Left wall: every logo is its own framed picture, hung directly on the wall */
-function buildLogoWall(s,z0,list,accent){
-  const dir=s===-1?1:-1,zw=z0+dir*3.5,X=u=>s*(10.05-u),ry=dir===1?Math.PI:0,fm=std(0x18191c,{metalness:.4,roughness:.5});
+function buildLogoWall(s,z0,list,accent,far){
+  const d0=s===-1?1:-1,dir=far?-d0:d0,zw=z0+dir*3.5,X=u=>s*(10.05-u),ry=dir===1?Math.PI:0,fm=std(0x18191c,{metalness:.4,roughness:.5});   /* far: the wall at the other end of the TV row (mirrors this one) */
   list.forEach((k,i)=>{
     const col=i%4,row=i/4|0,u=.38+col*.6,y=3.05-row*.6,c=LCOL[k],lg=LOGO[k],w=lg[0],h=lg[1],d=lg[2];
     const map=tex(256,256,(x,W,H)=>{
@@ -409,7 +409,8 @@ function buildEducation(s,z0){
   [[.05,.12,6.9,X(.03),3.5,z0],[6.9,.12,.05,X(3.5),3.5,z0-3.47],[6.9,.12,.05,X(3.5),3.5,z0+3.47]].forEach(a=>S3.add(mk(new B(a[0],a[1],a[2]),brass,a[3],a[4],a[5])));
   [-1,1].forEach(k=>S3.add(mk(new B(6.9,.9,.03),std(0x1c1e20,{roughness:.8}),X(3.5),.45,z0+k*3.485),mk(new B(6.9,.03,.05),brass,X(3.5),.92,z0+k*3.47)));
   const rg=(w,h,c,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),std(c,{roughness:.95}));m.rotation.x=-Math.PI/2;m.position.set(X(3.1),y,z0);S3.add(m)};rg(2.7,3.7,0x1a1a1c,.016);rg(2.56,3.56,0x29292b,.018);
-  [-.9,.9].forEach(k=>S3.add(mk(new B(.05,.015,5.2),glow(0xfff1e0),X(2.4+k),3.59,z0)));   /* two slim slot lights */
+  lay.eSl=[-.9,.9].map(k=>{const g=new THREE.Group(),m=glow(0xfff1e0),c=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1,12,1,true),m),a=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),m),b=a.clone();c.rotation.x=Math.PI/2;g.add(c,a,b);g.position.set(X(2.4+k),3.585,z0);
+    g.setLen=l=>{c.scale.y=l;a.position.z=l/2;b.position.z=-l/2};g.setLen(5.2);g.u=2.4+k;S3.add(g);return g});   /* two slim slot lights, round-ended tubes (layRooms hides them on portrait phones) */
   const wl=new THREE.PointLight(0xffe2b0,.8,9);wl.position.set(X(2.4),3.2,z0);S3.add(wl);pool(X(2.4),z0,5.2,5.2,0xffe6c0,.22);
   /* teaching board on the back wall */
   boardTex=tex(1840,800,drawBoard);if(document.fonts)["700 60px Caveat","600 40px Caveat"].forEach(f=>document.fonts.load(f).then(()=>boardTex.redraw()));
@@ -593,7 +594,7 @@ function centerpiece(id,x,z){const c=rooms[id].c,g=new THREE.Group();
     /* a long walnut bench with a graphite cushion, a warm grazing strip over the screens and a shadow gap below */
     S3.add(mk(new B(.62,.38,3.6),std(0x3f2e23,{roughness:.5}),s*7.2,.21,z0),mk(new B(.56,.07,3.5),std(0x26272b,{roughness:.95}),s*7.2,.435,z0),mk(new B(.5,.02,3.4),std(0x0c0d0f,{roughness:1}),s*7.2,.01,z0),
       mk(new B(.03,.02,6.6),glow(0xffe3c2),s*10.0,3.32,z0),mk(new B(.03,.04,6.9),new THREE.MeshBasicMaterial({color:0x060708}),s*10.0,.02,z0));
-    buildTVs(s,z0);buildLogoWall(s,z0,PROJ_LOGOS,"#d4a86a");rug(s*7.4,z0,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,9);l.position.set(s*7.4,2.8,z0);S3.add(l);return}
+    buildTVs(s,z0);{const far=[...new Set([...projects.flatMap(p=>(p.l||"").split("|").map(x=>x.trim())),...ABOUT_LOGOS])].filter(k=>LOGO[k]&&!PROJ_LOGOS.includes(k)).slice(0,PROJ_LOGOS.length);   /* the projects' other tools first, topped up from the About tools to the same 16 as the left wall */buildLogoWall(s,z0,PROJ_LOGOS,"#d4a86a");buildLogoWall(s,z0,far,"#d4a86a",true)}   /* the other end wall: the projects' other tools that have a logo */rug(s*7.4,z0,c);const l=new THREE.PointLight(new THREE.Color(0xffe6cc).lerp(new THREE.Color(c),.2),1,9);l.position.set(s*7.4,2.8,z0);S3.add(l);return}
   if(id==="education"){buildEducation(rooms[id].side==="L"?-1:1,stops[rooms[id].idx]);return}
   if(id==="contact"){
     /* a stone plinth with two slowly turning brass rings around a warm core, and "Let's talk." set onto the back wall */
@@ -753,11 +754,13 @@ function carGo(i){i=Math.max(0,Math.min(tvs.length-1,i));if(i!==car.f){car.f=i;c
    between the header and the sheet, tilting up a little when it hangs high. y/h: centre height and size of the piece, m: furthest the room allows */
 function portr(){return innerWidth<=700&&innerWidth<innerHeight}
 const HERO={skills:{y:1.62,w:2.75,h:3.3,m:5.9,f:9.37},about:{y:2.2,w:2.45,h:2.75,m:6.6},education:{y:2.25,w:2.75,h:2.5,m:6.6},contact:{x:-1.8,z:-37.7,y:2.05,w:2.4,h:3.6,m:6.8,e:2.15}};   /* e: eye height (contact looks from higher, so the rings sit below the lettering) */
-function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),k=portr()?.88:.6,d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*k*fw),H.h*innerHeight/(2*th*k*fh)))),   /* k: share of the free area the piece fills (desktop shows more of the room) */e=H.e||1.6,pt=Math.atan2(H.y-e,d);
+function heroPose(id){const H=HERO[id],th=Math.tan(baseFov*Math.PI/360),[fw,fh]=carFree(),k=portr()?.88:.6,d=Math.max(1.5,Math.min(H.m,Math.max(H.w*innerHeight/(2*th*k*fw),H.h*innerHeight/(2*th*k*fh)))),   /* k: share of the free area the piece fills (desktop shows more of the room) */e=H.e||1.6;let y=H.y;if(portr()&&id==="education"){const pu=innerHeight/(2*d*th);y-=Math.max(0,(fh-H.h*pu)/4)/pu}   /* portrait phones, education: the board is width-bound, so it leaves spare height; lift it by half of the empty ceiling it would show under the tabs (all of it pressed the board against the tabs and bared the floor) */const pt=Math.atan2(y-e,d);
   if(id==="contact")return[H.x,H.z+d,0,pt,e];const sd=rooms[id].side==="L"?-1:1;return[sd*((H.f||9.95)-d),stops[rooms[id].idx],sd===-1?Math.PI/2:-Math.PI/2,pt]}
 /* the room pieces first designed for portrait phones are now used everywhere (desktop too): upright About screen, timeline board,
    centred contact lettering and the skills monolith. The wide versions are still built (cheap) but stay hidden */
-function layRooms(){const P=true;if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}
+function layRooms(){const P=true;
+  if(lay.eSl)lay.eSl.forEach(g=>{g.visible=!portr()});   /* portrait phones: no Education ceiling lights (the near one read as a bright bar across the top) */
+if(lay.aL){lay.aL.visible=!P;lay.aP.visible=P}if(lay.eL){lay.eL.visible=!P;lay.eP.visible=P}if(lay.cL){lay.cL.visible=!P;lay.cP.visible=P}
   if(lay.sDial){const pt=innerWidth<innerHeight,sd=rooms.skills.side==="L"?-1:1;lay.sDial.position.z=lay.sDialZ-sd*(pt?0:1.3);chart.spin.parent.scale.setScalar(pt?.66:.8);   /* the dial: on the camera axis in portrait, left of the panel in landscape */
     lay.sDial.visible=!P;lay.sMono.visible=P;lay.sMono.userData.light.visible=P;[chart.pj,chart.rod,chart.call,chart.proj,chart.beam].forEach(o=>{if(o)o.visible=!P})}}   /* skills: monolith instead of dial, projector and floating card */
 /* camera poses as [x, z, yaw, pitch, eye height] */
@@ -825,7 +828,7 @@ let pbGo=null,pbRaf=0,pbLast=0;
 const carSheet=()=>St.room==="projects"&&tvCar()&&panel.classList.contains("open")&&!panel.classList.contains("peek");
 function pbView(){const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB);return{pr,top,vh:bot-top,mx:panel.scrollHeight-panel.clientHeight}}
 function carTo(i){const cs=document.querySelectorAll("#pb .card[data-i]"),el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return null;const v=pbView();
-  if(el===cs[0])return 0;if(el===cs[cs.length-1])return Math.max(0,v.mx);   /* the ends go all the way: the first card keeps the room's headline in view (the line formula alone scrolled past it) */constr=el.getBoundingClientRect(),c=r.top+r.height/2-v.pr.top+panel.scrollTop-(v.top-v.pr.top);
+  if(el===cs[0])return 0;if(el===cs[cs.length-1])return Math.max(0,v.mx);   /* the ends go all the way: the first card keeps the room's headline in view (the line formula alone scrolled past it) */const r=el.getBoundingClientRect(),c=r.top+r.height/2-v.pr.top+panel.scrollTop-(v.top-v.pr.top);
   return v.mx>1?Math.max(0,Math.min(v.mx,c*v.mx/(v.mx+v.vh))):0}
 function cardHL(i){document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===i))}
 function carShow(i,jump){if(!carSheet()){focusCard(i);return}const s=carTo(i);if(s===null)return;cardHL(i);const now=performance.now(),j=jump||calm||now-pbLast<350;pbLast=now;
@@ -868,10 +871,10 @@ function svGo(d){const n=projects[svP].sl.length;
   const j=svNear(svP,d);if(j<0)return;svP=j;svK=d>0?0:projects[j].sl.length-1;svLoad(j);svShow(d)}
 function svTo(k){if(k===svK)return;const d=k>svK?1:-1;svK=k;svShow(d)}
 function openSlides(i,k=0){if(!svHas(i))return;clearTimeout(svHideT);if(svP<0)svRet=document.activeElement;svP=i;svK=k;svLoad(i);svShow(0);
-  sv.hidden=false;document.body.classList.add("svopen");requestAnimationFrame(()=>sv.classList.add("show"));$("#svx").focus()}
+  sv.hidden=false;document.body.classList.add("svopen");requestAnimationFrame(()=>sv.classList.add("show"));$("#svx").focus({preventScroll:true})}
 function closeSlides(){if(svP<0)return;svP=-1;svTok++;sv.classList.remove("show");document.body.classList.remove("svopen");
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  svHideT=setTimeout(()=>{sv.hidden=true},calm?0:220);if(svRet&&svRet.focus)svRet.focus()}
+  svHideT=setTimeout(()=>{sv.hidden=true},calm?0:220);if(svRet&&svRet.focus)svRet.focus({preventScroll:true})}   /* preventScroll: iOS Safari otherwise scrolls the page to reveal the focused control, shifting the fixed layout (the viewer's top bar went off screen) */
 function svFull(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(sv.requestFullscreen)sv.requestFullscreen().catch(()=>{})}
 function svKey(e){const k=e.key;
   if(k==="ArrowRight"||k==="PageDown"||(k===" "&&!e.target.closest("button"))){e.preventDefault();svGo(1)}
@@ -885,7 +888,9 @@ on(document,"fullscreenchange",()=>{$("#svf").setAttribute("aria-label",document
 $("#svx").onclick=closeSlides;$("#svf").onclick=svFull;$("#svp").onclick=()=>svGo(-1);$("#svq").onclick=()=>svGo(1);
 $("#svpp").onclick=e=>{const j=+e.currentTarget.dataset.i;if(j>=0)openSlides(j)};$("#svnp").onclick=e=>{const j=+e.currentTarget.dataset.i;if(j>=0)openSlides(j)};
 svth.onclick=e=>{const b=e.target.closest("[data-k]");if(b)svTo(+b.dataset.k)};
-sv.addEventListener("click",e=>{if(e.target===sv||e.target.classList.contains("svstage"))closeSlides()});
+const svBg=t=>t===sv||t.classList.contains("svstage");let svDn=false;   /* close only when the tap both started and ended on the backdrop: after a slide tap pages on pointerup, the swapped image can briefly collapse, so iOS re-targeted the click at the stage and closed the viewer */
+sv.addEventListener("pointerdown",e=>{svDn=svBg(e.target)});
+sv.addEventListener("click",e=>{const d=svDn;svDn=false;if(d&&svBg(e.target))closeSlides()});
 /* on the slide: swipe to page; a tap on the left third goes back, anywhere else goes forward */
 svfig.addEventListener("pointerdown",e=>{svSw={x:e.clientX,y:e.clientY}});
 svfig.addEventListener("pointerup",e=>{const s=svSw;svSw=null;if(!s)return;const dx=e.clientX-s.x;
@@ -940,6 +945,7 @@ $("#pb").addEventListener("click",e=>{if(performance.now()<pbSkip&&(e.target.clo
 /* per-frame effects for the chart and the TVs */
 function fx(t){
   const cr=car.lab&&car.lab.visible;if(cr)car.lab.position.z=cam.position.z;   /* the pager stays centred under the view */
+  if(cr){const wpp=carWpp(),hT=(carPitch()-.1)*.5625,gp=carFree()[1]/2-hT/2/wpp,lift=Math.max(0,Math.min(80,gp*.33-4))*wpp;tvs.forEach(v=>{v.g.position.y=1.6+lift})}   /* carousel: the TVs sit higher, closing the gap under the top bar (~77px at peek, less as the sheet rises); the pager stays put */
   tvs.forEach(v=>{const on=St.room==="projects"&&v.i===(cr?car.f:hoverTV);v.k+=((on?1:0)-v.k)*.15;v.g.scale.setScalar(v.bs*(1+v.k*(cr?.02:.04)));v.mat.color.setScalar(cr?.5+v.k*.55:.9+Math.sin(t*1.3+v.i)*.025+v.k*.2)});
   if(!chart.spin)return;
   const inR=St.room==="skills",act=inR?(chart.hover>=0?chart.hover:chart.sel):-1;
@@ -1002,18 +1008,18 @@ function lobbyFx(t,dt,t0){const it=introSkip?99:(t-t0)*1.5,   /* the intro clock
   if(inL&&!tr&&introDone&&!calm&&!attracted&&t-lastIn>6.5){attracted=true;ldoors[ORDER[St.focus]].pulse=t}}
 /* lobby: drag to pan (touch / coarse pointers only). The view follows the finger along the wall; on release it carries on
    a little with the flick and eases to the nearest door, which becomes the chosen one. Desktop keeps a fixed camera. */
-const drag={on:false,x:0,x0:0,sx:0,sy:0,lx:0,lt:0,v:0,moved:false,id:-1};
+const drag={on:false,x:0,x0:0,sx:0,s0:0,sy:0,lx:0,lt:0,v:0,mv:0,moved:false,id:-1};
 const lobbyGeo=()=>{const th=Math.tan(baseFov*Math.PI/360),a=innerWidth/innerHeight,half=DX[DX.length-1]+2.4,need=half/(th*a),d=need>11?7:Math.max(6.5,need);return{th,d,mx:Math.max(0,half-d*th*a)}};
-function dragStart(e){drag.id=e.pointerId;drag.sx=drag.lx=e.clientX;drag.sy=e.clientY;drag.lt=performance.now()/1000;drag.x0=drag.x=MB.x;drag.v=0;drag.moved=false;drag.on=false}
+function dragStart(e){drag.id=e.pointerId;drag.sx=drag.s0=drag.lx=e.clientX;drag.mv=0;drag.sy=e.clientY;drag.lt=performance.now()/1000;drag.x0=drag.x=MB.x;drag.v=0;drag.moved=false;drag.on=false}
 function dragMove(e){if(drag.id!==e.pointerId||St.room||tr)return;const dx=e.clientX-drag.sx;
-  if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-drag.sy)){drag.moved=true;drag.on=true}
-  if(!drag.on)return;const g=lobbyGeo(),wpp=2*g.d*g.th/innerHeight,now=performance.now()/1000,lim=g.mx+.6;
-  drag.x=Math.max(-lim,Math.min(lim,drag.x0-dx*wpp));const dtm=Math.max(.008,now-drag.lt);drag.v=drag.v*.6+(-(e.clientX-drag.lx)*wpp/dtm)*.4;drag.lx=e.clientX;drag.lt=now}
+  if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-drag.sy)){drag.moved=true;drag.on=true;drag.sx=e.clientX;drag.x0=MB.x}   /* the wall follows from here, so leaving the 8px dead zone does not jump it */
+  if(!drag.on)return;const dx2=e.clientX-drag.sx;const g=lobbyGeo(),wpp=2*g.d*g.th/innerHeight,now=performance.now()/1000,lim=g.mx+.6;
+  drag.x=Math.max(-lim,Math.min(lim,drag.x0-dx2*wpp));const dtm=Math.max(.008,now-drag.lt);drag.v=drag.v*.6+(-(e.clientX-drag.lx)*wpp/dtm)*.4;drag.lx=e.clientX;drag.lt=now}
 /* release: the door nearest the view; a swipe that did not get that far still moves one door (finger left = next). No speed projection:
-   iOS touch timing makes it jumpy. Both smoothing stages restart from the view as it is, so the glide to the door has no jolt */
+   iOS touch timing makes it jumpy. The glide to the door starts from the view as it is, moving at the speed the view had (drag.mv), so it neither jolts nor stops dead */
 function dragEnd(){if(!drag.on){drag.id=-1;return}let b=0;DX.forEach((x,i)=>{if(Math.abs(x-drag.x)<Math.abs(DX[b]-drag.x))b=i});
-  const dx=drag.lx-drag.sx;if(b===St.focus&&Math.abs(dx)>30)b=Math.max(0,Math.min(DX.length-1,St.focus+(dx<0?1:-1)));
-  MA.x=MB.x;drag.on=false;drag.id=-1;if(b!==St.focus){St.focus=b;buzz();ui()}}
+  const dx=drag.lx-drag.s0;if(b===St.focus&&Math.abs(dx)>30)b=Math.max(0,Math.min(DX.length-1,St.focus+(dx<0?1:-1)));
+  MA.x=MB.x+Math.max(-DSP*.8,Math.min(DSP*.8,drag.mv*.3));drag.on=false;drag.id=-1;if(b!==St.focus){St.focus=b;buzz();ui()}}
 
 /* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
 let shS=1,shD=null;
@@ -1080,7 +1086,7 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   else{const kp=1-Math.exp(-dt/(St.room?.26:.3)),ky=1-Math.exp(-dt/.17);
     MA.x+=(p[0]-MA.x)*kp;MA.z+=(p[1]-MA.z)*kp;MA.y+=(ty-MA.y)*ky;MA.p+=(tp-MA.p)*ky;MB.p+=(MA.p-MB.p)*ky;MA.h+=(th2-MA.h)*kp;MB.h+=(MA.h-MB.h)*kp;
     MB.x+=(MA.x-MB.x)*kp;MB.z+=(MA.z-MB.z)*kp;MB.y+=(MA.y-MB.y)*ky}
-  if(drag.on&&!St.room){MB.x+=(drag.x-MB.x)*(calm?1:1-Math.exp(-dt/.04));MA.x=MB.x}   /* the finger owns the view while dragging (lightly smoothed: touch events arrive out of step with frames); on release the smoothing eases to the door */
+  if(drag.on&&!St.room){const px=MB.x;MB.x+=(drag.x-MB.x)*(calm?1:1-Math.exp(-dt/.04));MA.x=MB.x;drag.mv+=((MB.x-px)/dt-drag.mv)*.35}   /* drag.mv: the view's own speed; on release dragEnd leads MA by mv*.3 (the easing's time constant), so the glide to the door starts at the swipe's speed instead of stopping dead first */   /* the finger owns the view while dragging (lightly smoothed: touch events arrive out of step with frames); on release the smoothing eases to the door */
   if(car.d&&car.d.on&&St.room==="projects"){MB.z+=(car.d.z-MB.z)*(calm?1:1-Math.exp(-dt/.04));MA.z=MB.z}   /* carousel: the finger owns the view, as in the lobby */
   cam.position.set(MB.x,MB.h,MB.z);if(!St.room){const nx=portr()?MB.x:0;LX.name.position.x=nx;LX.done.position.x=nx}   /* portrait: the name stays centred on screen while the wall slides */cam.rotation.set(MB.p,MB.y,0,"YXZ");cam.fov=baseFov;
   /* shift the projection so the room sits centred in the part of the screen the panel leaves free (left of it on desktop, above it on phones) */
