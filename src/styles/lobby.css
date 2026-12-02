@@ -264,7 +264,7 @@ body.svopen .hud,body.svopen .panel{visibility:hidden}
 .a11yb:hover{color:var(--text);border-color:var(--text)}
 .a11yb svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.a11yb svg circle{fill:currentColor;stroke:none}
 @media(max-width:700px){html body .a11yb{top:calc(9px + env(safe-area-inset-top,0px));bottom:auto;left:auto;right:10px;width:2.1rem;height:2.1rem}
- html body:not(:has(.rb.on)) .lg{left:calc(10px + env(safe-area-inset-left,0px));right:auto}   /* phones, lobby (no Lobby button): the language moves to the left, so the centred brand sits between one button on each side */}
+ html body .lg{left:calc(10px + env(safe-area-inset-left,0px));right:auto}html body .rb{display:none}   /* phones, lobby and rooms alike: the language on the left, accessibility on the right, the centred brand between them; no Lobby button (the brand, the sheet's back button and Esc go back) */}
 .a11y{margin:auto;width:min(26rem,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:1.3rem 1.3rem 1.2rem;border:1px solid var(--line-2);border-radius:16px;background:#121317;color:var(--text);font:400 1rem/1.5 var(--body)}
 .a11y:modal{overscroll-behavior:contain}
 .a11y::backdrop{background:rgba(5,6,8,.6);overflow:hidden;overscroll-behavior:contain}
@@ -289,7 +289,8 @@ body.svopen .hud,body.svopen .panel{visibility:hidden}
 html.a-hc{--text:#fff;--muted:#dedad3;--faint:#c9c5be;--accent:#f2c98c;--line:rgba(255,255,255,.34);--line-2:rgba(255,255,255,.62);--surface:rgba(0,0,0,.95);--surface-2:rgba(255,255,255,.07);--surface-3:rgba(255,255,255,.14)}
 html.a-hc #c{filter:contrast(1.2) brightness(1.12)}html.a-hc #vig{display:none}html.a-hc .panel,html.a-hc .a11y{background:#000}
 html.a-mono{filter:grayscale(1)}
-@media(max-width:700px){html:is(.a-fs2,.a-fs3) .name b{display:none}}   /* phones, large text: the brand keeps only its mark, so the top bar still fits */
+@media(max-width:700px){html:is(.a-fs2,.a-fs3) .name b{display:none}}
+@media(max-width:700px){html:not(.a-fs2,.a-fs3) body .name{translate:-1.05rem 0}}   /* phones: centre the name itself (over the explored meter in the lobby), the mark hanging to its left (half the mark plus the gap: (1.6rem + .5rem) / 2) */   /* phones, large text: the brand keeps only its mark, so the top bar still fits */
 html.a-links a{text-decoration:underline!important;text-underline-offset:3px}
 html.a-links :is(a,button):not(.a11y *){outline:2px solid var(--accent);outline-offset:2px}
 html.a-font{--display:Arial,'Heebo','Segoe UI',system-ui,sans-serif;--body:Arial,'Heebo','Segoe UI',system-ui,sans-serif}
