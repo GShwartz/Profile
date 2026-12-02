@@ -11,21 +11,21 @@
 1. **Build & Run**
    ```bash
         docker build -t <your-app-name> .
-        docker run -d -p <your-port>:80 --restart unless-stopped <your-app-name>
+        docker run -d -p <your-port>:8080 --restart unless-stopped <your-app-name>
    ```
 
 2. **Access** 
     <br />
-    Navigate to ```http://localhost:<port-number> ``` in your browser.
+    Navigate to ```http://localhost:<your-port>``` in your browser. The container serves the built site with unprivileged nginx on port **8080**.
 
 ---
 ### Docker-Compose
-* You can change port **8080** to a port of your choosing. <br />
+* The site is published on host port **8080** by default. To use another port, set `HOST_PORT`. <br />
 Example:
     ```bash
-        sed -i 's/8080:80/9090:80/' docker-compose.yml
+        HOST_PORT=9090 docker-compose up -d --build
     ```
-    This will change the port to **9090** so the navigation will look like this: ```http://localhost:9090```
+    The site is then at ```http://localhost:9090```
 
 1. **Build & Run**
     ```bash
