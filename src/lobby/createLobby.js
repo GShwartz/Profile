@@ -821,15 +821,15 @@ function panelReveal(el){if(panel.classList.contains("peek"))return;const r=el.g
   if(r.top<pr.top+8)d=r.top-pr.top-8;else if(r.bottom>pr.bottom-8)d=Math.min(r.bottom-pr.bottom+8,r.top-pr.top-8);if(Math.abs(d)>1)panel.scrollBy({top:d,behavior:calm?"auto":"smooth"})}
 /* phone carousel <-> details: while the sheet is raised the TV and the card the sheet shows are always the same project.
    The sheet "shows" the card under a line that moves from the top of the visible sheet to its bottom as the list scrolls (so the first and last cards are reachable);
-   carTo(i) is the inverse, the scroll that puts card i's centre under that line. TV -> details: carShow scrolls there. Details -> TV: carSync on every scroll.
+   carTo(i) is the inverse, the scroll that puts the point of card i at the line's own fraction under that line (so its header is never pushed out above the sheet). TV -> details: carShow scrolls there. Details -> TV: carSync on every scroll.
    pbGo marks a scroll carShow started: its scroll events are ignored until it arrives (or the user touches the sheet), so a smooth scroll never drags the TV
    back through the cards it passes. Quick successive changes (fast swipes, live updates during a drag) jump instead of scrolling, so the details never lag */
 let pbGo=null,pbRaf=0,pbLast=0;
 const carSheet=()=>St.room==="projects"&&tvCar()&&panel.classList.contains("open")&&!panel.classList.contains("peek");
 function pbView(){const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB);return{pr,top,vh:bot-top,mx:panel.scrollHeight-panel.clientHeight}}
 function carTo(i){const cs=document.querySelectorAll("#pb .card[data-i]"),el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return null;const v=pbView();
-  if(el===cs[0])return 0;if(el===cs[cs.length-1])return Math.max(0,v.mx);   /* the ends go all the way: the first card keeps the room's headline in view (the line formula alone scrolled past it) */const r=el.getBoundingClientRect(),c=r.top+r.height/2-v.pr.top+panel.scrollTop-(v.top-v.pr.top);
-  return v.mx>1?Math.max(0,Math.min(v.mx,c*v.mx/(v.mx+v.vh))):0}
+  if(el===cs[0])return 0;if(el===cs[cs.length-1])return Math.max(0,v.mx);   /* the ends go all the way: the first card keeps the room's headline in view (the line formula alone scrolled past it) */const r=el.getBoundingClientRect(),C=r.top-v.top+panel.scrollTop,dn=v.mx+v.vh-r.height;   /* C: the scroll that puts the card's top at the sheet's top */
+  return v.mx>1&&dn>1?Math.max(0,Math.min(v.mx,C*v.mx/dn)):0}   /* the card's point at the same fraction f of its height as the line (f = scroll/max) sits under the line: its top stays in view near the start of the list, its end near the end (centring it pushed the header of a tall early card above the sheet) */
 function cardHL(i){document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===i))}
 function carShow(i,jump){if(!carSheet()){focusCard(i);return}const s=carTo(i);if(s===null)return;cardHL(i);const now=performance.now(),j=jump||calm||now-pbLast<350;pbLast=now;
   if(Math.abs(panel.scrollTop-s)<2){pbGo=null;return}pbGo={s,t:now};panel.scrollTo({top:s,behavior:j?"auto":"smooth"})}
@@ -1023,7 +1023,12 @@ function dragEnd(){if(!drag.on){drag.id=-1;return}let b=0;DX.forEach((x,i)=>{if(
 
 /* phone sheet: 0 peek (title only, the room fills the screen), 1 half, 2 full */
 let shS=1,shD=null;
-function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())setTimeout(()=>carShow(car.f,true),450);   /* raised or resized in the carousel (after the .4s height transition): line the details up with the centred TV */if(shS===0)panel.scrollTop=0}
+/* carousel: align the details only after the sheet's .4s max-height transition has ended (transitionend, 800ms fallback). A fixed 450ms timer
+   measured a sheet that was still growing on iPhones (the transition starts a frame or two late), so carTo() overshot and scrolled past the card's header */
+let shAT=0,shAE=null;function shAlign(){clearTimeout(shAT);if(shAE)panel.removeEventListener("transitionend",shAE);
+  const done=()=>{clearTimeout(shAT);panel.removeEventListener("transitionend",shAE);shAE=null;requestAnimationFrame(()=>carShow(car.f,true))};
+  shAE=e=>{if(e.target===panel&&e.propertyName==="max-height")done()};panel.addEventListener("transitionend",shAE);shAT=setTimeout(done,800)}
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())shAlign();   /* raised or resized in the carousel: line the details up with the centred TV once the sheet has its final height */if(shS===0)panel.scrollTop=0}
 const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}};   /* captured: the release still counts when the finger has left the bar */
 on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(shS===0?1:0));on($("#pback"),"click",()=>go(null));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
