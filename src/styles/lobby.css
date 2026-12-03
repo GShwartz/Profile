@@ -27,6 +27,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.45rem;height:1.35rem;padd
 /* HUD */
 .hud{position:fixed;z-index:5;pointer-events:none;animation:hudIn 1s 1.6s var(--ease) both}   /* after the lobby's lights-on intro */
 .hud>*{pointer-events:auto}
+:is(.toast,.rb,.lnav):not(.on) *{pointer-events:none!important}   /* hidden HUD pieces: their children too (.hud>* switched them back on, so the invisible payoff toast swallowed taps on the lower half of the lobby doors in landscape) */
 @keyframes hudIn{from{opacity:0}}
 .name{top:calc(22px + env(safe-area-inset-top,0px));left:calc(26px + env(safe-area-inset-left,0px));pointer-events:auto;line-height:1.25;text-align:start;padding:0;cursor:pointer}
 .name b{transition:color .2s}.name:hover b{color:var(--accent)}

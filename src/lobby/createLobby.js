@@ -796,7 +796,7 @@ function go(id){if(tr||St.room===id||(!id&&!St.room))return;
   if(id&&!St.room)St.focus=ORDER.indexOf(id);
   if(calm){swap(id);return}
   if(St.room){clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
-  tr={id,t0:performance.now()/1000,ap:St.room?FADE:1.15};ui()}
+  const bk=!id;tr={id,t0:performance.now()/1000,ap:St.room?(bk?.42:FADE):1.15,fd:bk?.42:FADE,fi:bk?.75:.5,ez:bk};ui()}   /* back to the lobby: longer, eased fades (fd out, fi in); see frame */
 const goRoom=go;
 function up(){if(!St.room)go(ORDER[St.focus])}
 function down(){if(St.room)go(null)}
@@ -945,7 +945,7 @@ $("#pb").addEventListener("click",e=>{if(performance.now()<pbSkip&&(e.target.clo
 /* per-frame effects for the chart and the TVs */
 function fx(t){
   const cr=car.lab&&car.lab.visible;if(cr)car.lab.position.z=cam.position.z;   /* the pager stays centred under the view */
-  if(cr){const wpp=carWpp(),hT=(carPitch()-.1)*.5625,gp=carFree()[1]/2-hT/2/wpp,lift=Math.max(0,Math.min(80,gp*.33-4))*wpp;tvs.forEach(v=>{v.g.position.y=1.6+lift})}   /* carousel: the TVs sit higher, closing the gap under the top bar (~77px at peek, less as the sheet rises); the pager stays put */
+  if(cr){const pt=portr(),wpp=carWpp(),hT=(carPitch()-.1)*.5625,gp=carFree()[1]/2-hT/2/wpp,lift=pt?Math.max(0,Math.min(80,gp*.33-4))*wpp:0;tvs.forEach(v=>{v.g.position.y=1.6+lift})}   /* portrait carousel: the TVs sit higher, closing the gap under the top bar (~77px at peek, less as the sheet rises); the pager stays put. Not in landscape: there carFree() does not count the tab band, so a lift pushed the TVs up into it */
   tvs.forEach(v=>{const on=St.room==="projects"&&v.i===(cr?car.f:hoverTV);v.k+=((on?1:0)-v.k)*.15;v.g.scale.setScalar(v.bs*(1+v.k*(cr?.02:.04)));v.mat.color.setScalar(cr?.5+v.k*.55:.9+Math.sin(t*1.3+v.i)*.025+v.k*.2)});
   if(!chart.spin)return;
   const inR=St.room==="skills",act=inR?(chart.hover>=0?chart.hover:chart.sel):-1;
@@ -1072,18 +1072,19 @@ size();on(window,"resize",size);
 /* the page itself never scrolls (everything is fixed); iOS can still shift it, e.g. while the keyboard or a focus moves, so put it straight back */
 on(window,"scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});
 /* two cascaded smoothing stages give every move a soft start and a soft stop, whatever the frame rate */
-const MA={x:0,z:0,y:0,p:0,h:1.6},MB={x:0,z:0,y:0,p:0,h:1.6},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
+let backT=-9;const MA={x:0,z:0,y:0,p:0,h:1.6},MB={x:0,z:0,y:0,p:0,h:1.6},fadeEl=$("#fade");let lastT=0,fop=-1,t00=-1;snap(lobbyPose());
 function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/1000,dt=Math.min(.05,Math.max(.001,t-(lastT||t-.016)));perf(t,now/1000-(lastT||now/1000));lastT=t;
   /* transition: approach (from the lobby) and fade out, swap places, fade in */
   let fo=0;
   if(tr){const e=t-tr.t0;
-    if(!tr.at){fo=Math.min(1,Math.max(0,(e-(tr.ap-FADE))/FADE));if(e>=tr.ap){tr.at=t;swap(tr.id)}}
-    if(tr.at){fo=Math.max(0,1-(t-tr.at)/.5);if(fo===0){tr=null;ui()}}}
+    const ss=v=>tr.ez?v*v*(3-2*v):v;   /* smoothstep for the return to the lobby: the dark eases in and out instead of starting and stopping abruptly */
+    if(!tr.at){if(tr.sw){tr.at=t;if(!tr.id)backT=t;fo=1}else{fo=ss(Math.min(1,Math.max(0,(e-(tr.ap-tr.fd))/tr.fd)));if(e>=tr.ap){tr.sw=1;fo=1;swap(tr.id)}}}   /* the fade-in clock starts on the frame after the swap: the first render of the new place can be slow, and that now happens in the dark instead of eating the start of the fade */
+    if(tr.at){fo=ss(Math.max(0,1-(t-tr.at)/tr.fi));if(fo===0){tr=null;ui()}}}
   if(t00<0)t00=t;if(!introSkip)fo=Math.max(fo,Math.min(1,1-(t-t00)/.3));   /* a brief dark open, then the lights come on (lobbyFx); clock-timed so slow devices are not held dark */
   if(Math.abs(fo-fop)>.004){fop=fo;fadeEl.style.opacity=fo.toFixed(3)}
   const p=St.room?roomPose(St.room):tr&&!tr.at&&tr.id?doorPose(ORDER.indexOf(tr.id)):lobbyPose(),ty=p[2]+Math.PI*2*Math.round((MB.y-p[2])/(Math.PI*2));
   const tp=p[3]||0,th2=p[4]||1.6;if(calm){MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=ty;MA.p=MB.p=tp;MA.h=MB.h=th2}
-  else{const kp=1-Math.exp(-dt/(St.room?.26:.3)),ky=1-Math.exp(-dt/.17);
+  else{const kp=1-Math.exp(-dt/(St.room?.26:t-backT<1.8?.4:.3)),   /* just back in the lobby: a slower pull-back from the door */ky=1-Math.exp(-dt/.17);
     MA.x+=(p[0]-MA.x)*kp;MA.z+=(p[1]-MA.z)*kp;MA.y+=(ty-MA.y)*ky;MA.p+=(tp-MA.p)*ky;MB.p+=(MA.p-MB.p)*ky;MA.h+=(th2-MA.h)*kp;MB.h+=(MA.h-MB.h)*kp;
     MB.x+=(MA.x-MB.x)*kp;MB.z+=(MA.z-MB.z)*kp;MB.y+=(MA.y-MB.y)*ky}
   if(drag.on&&!St.room){const px=MB.x;MB.x+=(drag.x-MB.x)*(calm?1:1-Math.exp(-dt/.04));MA.x=MB.x;drag.mv+=((MB.x-px)/dt-drag.mv)*.35}   /* drag.mv: the view's own speed; on release dragEnd leads MA by mv*.3 (the easing's time constant), so the glide to the door starts at the swipe's speed instead of stopping dead first */   /* the finger owns the view while dragging (lightly smoothed: touch events arrive out of step with frames); on release the smoothing eases to the door */
