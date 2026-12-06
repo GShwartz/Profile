@@ -44,3 +44,7 @@ Archive/
 .claude/
 CLAUDE.md
 CLAUDE.local.md
+.mcp.json
+
+# Local-only notes, helper scripts and logs
+docs/
