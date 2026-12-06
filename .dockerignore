@@ -11,6 +11,8 @@ build
 .claude
 CLAUDE.md
 CLAUDE.local.md
+.mcp.json
+docs
 Archive
 
 # Deployment files not needed in the build context
