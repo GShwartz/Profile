@@ -71,7 +71,7 @@ export default function createLobby(root, { projects, skills, skShort, aboutP, a
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rooms={
  about:{name:L("About","אודות"),c:"#d9a066",side:"L",idx:1,html:()=>`<div class="who"><img class="av" src="${PHOTO}" alt="Gil Shwartz"><div><b>${L("Gil Shwartz","גיל שוורץ")}</b><span>${L("DevOps Engineer","מהנדס DevOps")}</span></div></div>`+aboutP.map(t=>`<p>${esc(t)}</p>`).join("")},
- skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${fineP?L("disciplines. Point at one on the wall, or pick a row below, to see its tools.","תחומים. הצביעו על אחד על הקיר, או בחרו שורה למטה, כדי לראות את הכלים שלו."):L("disciplines. Tap one on the wall or below to see its tools.","תחומים. הקישו על אחד על הקיר או למטה כדי לראות את הכלים שלו.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
+ skills:{name:L("Skills","כישורים"),c:"#7fa7d9",side:"R",idx:1,html:()=>`<p class="note">${skills.length} ${fineP?L("disciplines. Point at one on the wall, or pick a row below, to see its tools.","תחומים. הצביעו על אחד על הקיר, או בחרו שורה למטה, כדי לראות את הכלים שלו."):L("disciplines. Tap one on the wall or below, or scroll the list, to see its tools.","תחומים. הקישו על אחד על הקיר או למטה, או גללו את הרשימה, כדי לראות את הכלים שלו.")}</p>`+skills.map(([n,d],i)=>`<div class="sk" data-i="${i}" style="--c:#${skCol(i).getHexString()}"><div><span><u></u>${n}</span></div><small>${d}</small><div class="bar"><i style="width:100%"></i></div></div>`).join("")},
  projects:{name:L("Projects","פרויקטים"),c:"#a597dc",side:"L",idx:2,html:()=>projects.map((p,i)=>`<div class="card" data-i="${i}"><h3>${esc(p.t)}</h3><ul><li><b>${esc(p.l)}</b>, ${esc(p.y)}</li></ul><p>${esc(p.d)}</p><div class="lk">${p.sl&&p.sl.length?`<button type="button" class="svb" data-sv="${i}">${L("View slides","צפייה במצגת")} (${p.sl.length})</button>`:""}${p.g?`<a href="${p.g}" target="_blank" rel="noopener noreferrer">GitHub</a>`:""}${p.v?`<a href="${p.v}" target="_blank" rel="noopener noreferrer">${L("Video demo","הדגמת וידאו")}</a>`:""}${p.s?`<a href="${p.s}" target="_blank" rel="noopener noreferrer">${L("Script","סקריפט")}</a>`:""}</div></div>`).join("")},
  education:{name:L("Education","השכלה"),c:"#86c2a6",side:"R",idx:2,wall:0x1a201f,html:()=>education.map(e=>`<div class="card"><h3>${esc(e.school)}</h3><ul>${e.credentials.filter(c=>c.panel!==false).map(c=>`<li><b>${esc(c.year)}</b>: ${esc(c.title+(c.note?", "+c.note:""))}</li>`).join("")}</ul>${e.topics?`<p>${esc(e.topics)}</p>`:""}</div>`).join("")},
  contact:{name:L("Contact","צור קשר"),c:"#e0908a",side:null,idx:3,html:()=>`<p class="lead">${L("Let’s talk about your next project or role.","בואו נדבר על הפרויקט או התפקיד הבא.")}</p><a class="lnk" href="${linkedin}" target="_blank" rel="noopener noreferrer">${L("Message me on LinkedIn","שלחו לי הודעה בלינקדאין")} <span aria-hidden="true">↗</span></a><p class="note mono">${esc(linkedin.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`}
@@ -782,7 +782,7 @@ function ui(){const inR=St.room,busy=!!tr,f=rooms[ORDER[St.focus]].name,tgt=inR|
   const jb=$("#jump"),jo=jb.querySelector(".on");if(jo&&jb.scrollWidth>jb.clientWidth+1){const a=jb.getBoundingClientRect(),c=jo.getBoundingClientRect();jb.scrollBy({left:c.left+c.width/2-a.left-a.width/2,behavior:calm?"auto":"smooth"})}}   /* phones, when the tabs overflow (large text): slide the strip so the current room's tab is in view (never scrollIntoView) */
 /* About on a wide, tall screen: the wall screen carries the content, so the panel stays hidden. Landscape phones (short) keep the panel: the wall text is too small there */
 const tvOnly=id=>id==="about"&&innerWidth>700&&innerHeight>520;
-function enter(id){St.room=id;document.title=rooms[id].name+" · "+baseTitle;sheet(1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",tvOnly(id));if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(!tvOnly(id))document.body.classList.add("panelopen")},800);ui()}
+function enter(id){St.room=id;document.title=rooms[id].name+" · "+baseTitle;sheet(1);$("#pk").textContent=L("Room ","חדר ")+String(ORDER.indexOf(id)+1).padStart(2,"0")+" / "+String(ORDER.length).padStart(2,"0");panel.classList.toggle("tvonly",tvOnly(id));if(id==="skills"){chart.t0=performance.now()/1000;chart.sel=-1;chart.hover=-1;chart.listSet=-2}hoverTV=-1;const r=rooms[id];$("#pt").textContent=r.name;$("#pb").innerHTML=r.html();panel.style.setProperty("--c",r.c);clearTimeout(showT);showT=setTimeout(()=>{panel.classList.add("open");panel.scrollTop=0;if(id==="skills")requestAnimationFrame(carSync);if(!tvOnly(id))document.body.classList.add("panelopen")},800);ui()}
 function leave(){St.room=null;document.title=baseTitle;clearTimeout(showT);panel.classList.remove("open");document.body.classList.remove("panelopen")}
 const snap=p=>{MA.x=MB.x=p[0];MA.z=MB.z=p[1];MA.y=MB.y=p[2];MA.p=MB.p=p[3]||0;MA.h=MB.h=p[4]||1.6};
 /* the change of place itself, done while the screen is dark */
@@ -813,31 +813,39 @@ on(window,"keydown",e=>{
   const k={ArrowUp:up,ArrowDown:down,ArrowLeft:left,ArrowRight:right,Enter:up,Escape:()=>St.room&&down()}[e.key];if(k){e.preventDefault();k()}});
 const ray=new THREE.Raycaster(),pt=new THREE.Vector2();
 const aim=e=>{pt.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(pt,cam)};
-function toggleSel(i){chart.sel=chart.sel===i?-1:i;document.querySelectorAll("#pb .sk").forEach(el=>el.classList.toggle("pin",+el.dataset.i===chart.sel));
+const skPin=()=>document.querySelectorAll("#pb .sk").forEach(el=>el.classList.toggle("pin",+el.dataset.i===chart.sel));
+function toggleSel(i){if(skSheet()){if(chart.sel!==i){chart.sel=i;skPin()}skShow(i);return}   /* phone sheet: a tap selects (no toggle off) and scrolls the list so the line points at it */
+  chart.sel=chart.sel===i?-1:i;skPin();
   const el=document.querySelector('#pb .sk[data-i="'+i+'"]');if(chart.sel>=0&&el)panelReveal(el)}
 /* scroll a row of the panel into view by scrolling the panel alone. Not scrollIntoView: iOS Safari also scrolls the page with it, which shoves the
    whole fixed layout up and, with the phone sheet lowered, scrolls the title out of the bar. Nothing scrolls while the sheet is lowered */
 function panelReveal(el){if(panel.classList.contains("peek"))return;const r=el.getBoundingClientRect(),pr=panel.getBoundingClientRect();let d=0;
   if(r.top<pr.top+8)d=r.top-pr.top-8;else if(r.bottom>pr.bottom-8)d=Math.min(r.bottom-pr.bottom+8,r.top-pr.top-8);if(Math.abs(d)>1)panel.scrollBy({top:d,behavior:calm?"auto":"smooth"})}
 /* phone carousel <-> details: while the sheet is raised the TV and the card the sheet shows are always the same project.
+   The skills room does the same on touch screens: the row the sheet shows is the discipline lit on the monolith (when the list scrolls at all).
    The sheet "shows" the card under a line that moves from the top of the visible sheet to its bottom as the list scrolls (so the first and last cards are reachable);
    carTo(i) is the inverse, the scroll that puts the point of card i at the line's own fraction under that line (so its header is never pushed out above the sheet). TV -> details: carShow scrolls there. Details -> TV: carSync on every scroll.
    pbGo marks a scroll carShow started: its scroll events are ignored until it arrives (or the user touches the sheet), so a smooth scroll never drags the TV
    back through the cards it passes. Quick successive changes (fast swipes, live updates during a drag) jump instead of scrolling, so the details never lag */
 let pbGo=null,pbRaf=0,pbLast=0;
-const carSheet=()=>St.room==="projects"&&tvCar()&&panel.classList.contains("open")&&!panel.classList.contains("peek");
+const pbUp=()=>panel.classList.contains("open")&&!panel.classList.contains("peek");
+const carSheet=()=>St.room==="projects"&&tvCar()&&pbUp();
+const skSheet=()=>St.room==="skills"&&!fineP&&pbUp()&&panel.scrollHeight-panel.clientHeight>1;
+const pbRows=()=>[...document.querySelectorAll(St.room==="skills"?"#pb .sk[data-i]":"#pb .card[data-i]")];
 function pbView(){const pr=panel.getBoundingClientRect(),top=Math.max(pr.top,0),bot=Math.min(pr.bottom,innerHeight-OB);return{pr,top,vh:bot-top,mx:panel.scrollHeight-panel.clientHeight}}
-function carTo(i){const cs=document.querySelectorAll("#pb .card[data-i]"),el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return null;const v=pbView();
+function carTo(i){const cs=pbRows(),el=cs.find(e=>+e.dataset.i===i);if(!el)return null;const v=pbView();
   if(el===cs[0])return 0;if(el===cs[cs.length-1])return Math.max(0,v.mx);   /* the ends go all the way: the first card keeps the room's headline in view (the line formula alone scrolled past it) */const r=el.getBoundingClientRect(),C=r.top-v.top+panel.scrollTop,dn=v.mx+v.vh-r.height;   /* C: the scroll that puts the card's top at the sheet's top */
   return v.mx>1&&dn>1?Math.max(0,Math.min(v.mx,C*v.mx/dn)):0}   /* the card's point at the same fraction f of its height as the line (f = scroll/max) sits under the line: its top stays in view near the start of the list, its end near the end (centring it pushed the header of a tall early card above the sheet) */
 function cardHL(i){document.querySelectorAll("#pb .card[data-i]").forEach(el=>el.classList.toggle("hl",+el.dataset.i===i))}
-function carShow(i,jump){if(!carSheet()){focusCard(i);return}const s=carTo(i);if(s===null)return;cardHL(i);const now=performance.now(),j=jump||calm||now-pbLast<350;pbLast=now;
+function pbTo(s,jump){const now=performance.now(),j=jump||calm||now-pbLast<350;pbLast=now;
   if(Math.abs(panel.scrollTop-s)<2){pbGo=null;return}pbGo={s,t:now};panel.scrollTo({top:s,behavior:j?"auto":"smooth"})}
-function carSync(){pbRaf=0;if(!carSheet()||tr||car.d)return;
+function carShow(i,jump){if(!carSheet()){focusCard(i);return}const s=carTo(i);if(s===null)return;cardHL(i);pbTo(s,jump)}
+function skShow(i,jump){if(!skSheet())return;const s=carTo(i);if(s!==null)pbTo(s,jump)}
+function carSync(){pbRaf=0;if(!(carSheet()||skSheet())||tr||car.d)return;
   if(pbGo){if(Math.abs(panel.scrollTop-pbGo.s)>2&&performance.now()-pbGo.t<900)return;pbGo=null}   /* still on its way to the card carShow asked for */
   const v=pbView();if(v.vh<40)return;const y=v.top+v.vh*(v.mx>1?Math.min(1,panel.scrollTop/v.mx):0);let b=-1,bd=1e9;
-  document.querySelectorAll("#pb .card[data-i]").forEach(el=>{const r=el.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;b=+el.dataset.i}});
-  if(b<0)return;cardHL(b);if(b===car.f)return;car.f=b;car.lab.material.map.redraw();buzz()}
+  pbRows().forEach(el=>{const r=el.getBoundingClientRect(),d=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;if(d<bd){bd=d;b=+el.dataset.i}});
+  if(b<0)return;if(St.room==="skills"){if(b!==chart.sel){chart.sel=b;skPin();buzz()}return}cardHL(b);if(b===car.f)return;car.f=b;car.lab.material.map.redraw();buzz()}
 const pbUser=()=>{pbGo=null};on(panel,"touchstart",pbUser,{passive:true});on(panel,"wheel",pbUser,{passive:true});   /* the user takes over the sheet: stop ignoring its scrolls */
 on(panel,"scroll",()=>{if(!pbRaf)pbRaf=requestAnimationFrame(carSync)},{passive:true});
 function focusCard(i){const el=document.querySelector('#pb .card[data-i="'+i+'"]');if(!el)return;panelReveal(el);el.classList.add("hl");setTimeout(()=>el.classList.remove("hl"),1600)}
@@ -1026,9 +1034,9 @@ let shS=1,shD=null;
 /* carousel: align the details only after the sheet's .4s max-height transition has ended (transitionend, 800ms fallback). A fixed 450ms timer
    measured a sheet that was still growing on iPhones (the transition starts a frame or two late), so carTo() overshot and scrolled past the card's header */
 let shAT=0,shAE=null;function shAlign(){clearTimeout(shAT);if(shAE)panel.removeEventListener("transitionend",shAE);
-  const done=()=>{clearTimeout(shAT);panel.removeEventListener("transitionend",shAE);shAE=null;requestAnimationFrame(()=>carShow(car.f,true))};
+  const done=()=>{clearTimeout(shAT);panel.removeEventListener("transitionend",shAE);shAE=null;requestAnimationFrame(()=>{if(St.room!=="skills")carShow(car.f,true);else if(chart.sel>=0)skShow(chart.sel,true);else carSync()})};
   shAE=e=>{if(e.target===panel&&e.propertyName==="max-height")done()};panel.addEventListener("transitionend",shAE);shAT=setTimeout(done,800)}
-function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&St.room==="projects"&&tvCar())shAlign();   /* raised or resized in the carousel: line the details up with the centred TV once the sheet has its final height */if(shS===0)panel.scrollTop=0}
+function sheet(k){shS=Math.max(0,Math.min(2,k));panel.classList.toggle("peek",shS===0);panel.classList.toggle("full",shS===2);$("#sh").setAttribute("aria-expanded",shS>0?"true":"false");const pd=$("#pdet");pd.firstChild.textContent=shS===0?L("Details","פרטים"):L("Minimize","מזעור");pd.classList.toggle("up",shS>0);pd.setAttribute("aria-expanded",shS>0?"true":"false");   /* one button: raises the lowered sheet, lowers a raised one */if(shS>0&&(St.room==="projects"&&tvCar()||St.room==="skills"&&!fineP))shAlign();   /* raised or resized in the carousel: line the details up with the centred TV once the sheet has its final height */if(shS===0)panel.scrollTop=0}
 const shGrab=e=>{if(innerWidth>700||e.pointerType==="mouse"&&e.button)return;const h=e.target.closest(".sh,.kick,h2");if(!h)return;shD={y:e.clientY,t:performance.now(),moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}};   /* captured: the release still counts when the finger has left the bar */
 on(panel,"pointerdown",shGrab);on($("#pdet"),"click",()=>sheet(shS===0?1:0));on($("#pback"),"click",()=>go(null));
 on(panel,"pointermove",e=>{if(shD&&Math.abs(e.clientY-shD.y)>8)shD.moved=true});
