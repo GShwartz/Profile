@@ -202,6 +202,8 @@ body:has(.lnav.on) .toast{bottom:calc(132px + var(--sb))}
  /* every item is its own card, clear of the sheet's edge */
  #pb .card,#pb .sk{margin:.6rem 0;padding:1rem 1.15rem;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
  #pb .card:last-child{border-bottom:1px solid var(--line)}#pb .card.hl::before{top:1.1rem;bottom:1.1rem}
+ #pb .sk{position:relative}#pb .sk.on{background:var(--surface-3)}   /* the discipline lit on the monolith (tapped, or the one the scrolled list points at) */
+ #pb .sk.on::before{content:"";position:absolute;inset-inline-start:0;top:1rem;bottom:1rem;width:2px;border-radius:2px;background:var(--accent)}
  #pb>p,#pb .who,#pb>.lead,#pb>.lnk{margin-inline:.2rem}
 
  .panel.full{max-height:calc(100dvh - 116px - env(safe-area-inset-top,0px))}
