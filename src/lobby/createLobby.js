@@ -536,6 +536,42 @@ function skillsRoom(s,z0){
   mono.add(mk(new B(1.3,.035,.07),bz,0,MB0+MH+.22,.34),mk(new B(1.2,.008,.04),glow(0xffe0b0),0,MB0+MH+.2,.34),mk(new B(.025,.025,.36),bz,-.5,MB0+MH+.22,.17),mk(new B(.025,.025,.36),bz,.5,MB0+MH+.22,.17));   /* picture light on two arms */
   const pl=new THREE.SpotLight(0xffe3c2,1.1,6,.55,.6,1.4);pl.position.set(inX(1.1),MB0+MH+.3,z0);pl.target.position.set(inX(.62),1.4,z0);S3.add(pl,pl.target);mono.userData.light=pl;pl.visible=false;
   lay.sMono=mono;
+  /* either side of the monolith, so the slat wall is not bare on wide screens: a snake plant in a graphite planter on the view's left,
+     and on its right a low walnut credenza (the shelf's materials) with books, a vase and a small print leaning on the slats */
+  const zl=z0-s*2.3,zr=z0+s*2.3,dark=std(0x141518,{roughness:.6}),gap=new THREE.MeshBasicMaterial({color:0x060708});
+  const rim=mk(new THREE.TorusGeometry(.228,.009,8,48),brass,inX(.62),.6,zl);rim.rotation.x=Math.PI/2;
+  const soil=mk(new THREE.CircleGeometry(.215,32),std(0x17130f,{roughness:1}),inX(.62),.585,zl);soil.rotation.x=-Math.PI/2;
+  S3.add(mk(new THREE.CylinderGeometry(.23,.18,.6,40),stone,inX(.62),.3,zl),rim,soil);
+  for(let i=0;i<13;i++){const a=i*2.39,r=.025+(i%4)*.03,h=.62+((i*37)%10)/10*.55,pv=new THREE.Group(),tl=new THREE.Group();   /* upright blades, leaning out a little */
+    pv.position.set(inX(.62)+Math.cos(a)*r,.58,zl+Math.sin(a)*r);pv.rotation.y=-a;tl.rotation.z=-(.06+(i%3)*.07);pv.add(tl);
+    const bl=mk(new THREE.ConeGeometry(.055,h,6),std([0x2c3f33,0x364c3e,0x3e5640][i%3],{roughness:.7}),0,h/2,0);bl.scale.x=.28;tl.add(bl);S3.add(pv)}
+  const cx=inX(.3);
+  S3.add(mk(new B(.3,.07,1.4),gap,cx,.035,zr),mk(new B(.38,.44,1.5),walnut,cx,.29,zr),mk(new B(.4,.03,1.54),walnut,cx,.525,zr),   /* recessed base, body, top */
+    mk(new B(.012,.4,.008),gap,inX(.49),.29,zr),mk(new B(.012,.14,.012),brass,inX(.495),.36,zr-.06),mk(new B(.012,.14,.012),brass,inX(.495),.36,zr+.06));   /* door seam and pulls */
+  [[.05,0x3a3d45,.1],[.04,0x4a4036,-.08],[.055,0x2f3a3a,.04]].reduce((y,[h,c,r])=>{const b=mk(new B(.22,h,.3),std(c,{roughness:.85}),inX(.32),y+h/2,zr+s*.48);b.rotation.y=r;S3.add(b);return y+h},.54);   /* a stack of books */
+  S3.add(mk(new THREE.SphereGeometry(.06,24,16),brass,inX(.32),.705,zr+s*.48),
+    mk(new THREE.CylinderGeometry(.055,.075,.3,24),std(0xd9cfc0,{roughness:.7}),inX(.3),.69,zr-s*.5),mk(new THREE.CylinderGeometry(.035,.055,.04,24),std(0xd9cfc0,{roughness:.7}),inX(.3),.86,zr-s*.5));   /* sphere on the books, ceramic vase */
+  const lean=new THREE.Group(),tlt=new THREE.Group();lean.position.set(inX(.2),.54,zr-s*.02);lean.rotation.y=ry;tlt.rotation.x=-.1;lean.add(tlt);S3.add(lean);
+  tlt.add(mk(new B(.5,.62,.025),std(0x0b0d10,{metalness:.6,roughness:.4}),0,.31,0));
+  const lp=new THREE.Mesh(new THREE.PlaneGeometry(.44,.56),new THREE.MeshBasicMaterial({map:tex(264,336,(x,W,H)=>{x.fillStyle="#17181b";x.fillRect(0,0,W,H);   /* 16 disciplines as a 4 x 4 field, one ringed */
+    for(let i=0;i<16;i++){const px=W/2+((i%4)-1.5)*40,py=H*.42+((i/4|0)-1.5)*40;x.fillStyle=i===6?"#d4a86a":"rgba(212,168,106,.45)";x.beginPath();x.arc(px,py,i===6?5:3.5,0,7);x.fill();
+      if(i===6){x.strokeStyle="rgba(212,168,106,.85)";x.lineWidth=1.5;x.beginPath();x.arc(px,py,14,0,7);x.stroke()}}
+    x.fillStyle="#94908a";x.font="500 10px "+FM;x.textAlign="center";x.direction=HE?"rtl":"ltr";x.fillText(L("FIELD  ·  STUDY Nº 4","שדה  ·  מחקר מס׳ 4"),W/2,H*.86)})}));
+  lp.position.set(0,.31,.014);tlt.add(lp);
+  /* the side wall on the view's right, beside the panel: a tall slim print (the left print's frame and picture light) a little out from
+     the corner, a pipeline of brass stages running down it with a branch that splits off and merges back, bold enough to read at a steep angle */
+  const RZ=z0+s*3.5,ryr=s===1?Math.PI:0,ax=inX(.6);
+  box(.4,2.1,.03,ax,1.85,RZ-s*.015,std(0x0b0d10,{metalness:.6,roughness:.4}));
+  const rp=new THREE.Mesh(new THREE.PlaneGeometry(.34,2.04),new THREE.MeshBasicMaterial({map:tex(192,1152,(x,W,H)=>{x.fillStyle="#17181b";x.fillRect(0,0,W,H);
+    const ys=[.1,.22,.34,.46,.58,.7].map(v=>v*H),x0=W*.38,x1=W*.72,dim="rgba(212,168,106,.5)",mid="rgba(212,168,106,.8)",B0="#d4a86a";
+    x.lineWidth=3;x.strokeStyle=dim;x.beginPath();x.moveTo(x0,ys[0]);x.lineTo(x0,ys[5]);x.stroke();
+    x.beginPath();x.moveTo(x0,ys[1]);x.bezierCurveTo(x0,ys[1]+40,x1,ys[2]-50,x1,ys[2]);x.lineTo(x1,ys[3]);x.bezierCurveTo(x1,ys[3]+50,x0,ys[4]-40,x0,ys[4]);x.stroke();   /* the branch */
+    const node=(px,py,st)=>{const on=st===2;x.fillStyle="#17181b";x.beginPath();x.arc(px,py,on?22:16,0,7);x.fill();x.strokeStyle=on?B0:mid;x.lineWidth=on?4:3;x.stroke();
+      if(st){x.fillStyle=on?B0:mid;x.beginPath();x.arc(px,py,on?9:6,0,7);x.fill()}};   /* st: 0 to come, 1 passed, 2 current */
+    ys.forEach((py,i)=>node(x0,py,i<4?1:i===4?2:0));node(x1,ys[2],1);node(x1,ys[3],1);
+    x.fillStyle="#94908a";x.font="500 11px "+FM;x.textAlign="center";x.direction=HE?"rtl":"ltr";x.fillText(L("FLOW  ·  STUDY Nº 5","זרימה  ·  מחקר מס׳ 5"),W/2,H*.9)})}));
+  rp.position.set(ax,1.85,RZ-s*.032);rp.rotation.y=ryr;S3.add(rp);
+  box(.28,.02,.05,ax,2.97,RZ-s*.04,glow(0xffd9a0));                                                              /* picture light */
 }
 /* the monolith's face: header, the disciplines in two columns, and below a rule the chosen one with its tools (or a prompt) */
 const DIR={P:84,y0:326,rh:76};
