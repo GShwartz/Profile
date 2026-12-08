@@ -54,6 +54,7 @@ export default function createLobby(root, { projects, skills, skShort, aboutP, a
     cancelAnimationFrame(raf);
     clearTimeout(showT);
     offs.forEach((f) => f());
+    allTex.forEach((t) => t.dispose());   /* canvas textures, including those held in shader uniforms (not freed by the traversal below) */
     document.body.classList.remove("panelopen", "inroom");
     S3.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
@@ -742,14 +743,24 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
        mount; warm light spills onto the wall behind it (brighter for the chosen door). The number is set between brass rules, the name in spaced capitals */
     const PY=DH+.62,PZ=LZ+.2,halo=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.3),addM(0xffd9a8,.14));halo.position.set(x,PY,PZ+.004);S3.add(halo);
     box(2.06,.68,.03,x,PY,PZ+.03,plaqueF);box(2,.62,.03,x,PY,PZ+.04,plaqueB);
+    const nmT=HE?r.name:r.name.toUpperCase(),ink=(c,W,col)=>{c.textBaseline="alphabetic";c.fillStyle=col;c.font="600 "+(HE?104:82)+"px "+FD;spaced(c,nmT,W/2,226,HE?0:16)};   /* the name (white on the sign, the shine's mask) */
     const lb=new THREE.Mesh(new THREE.PlaneGeometry(1.94,.56),new THREE.MeshBasicMaterial({transparent:true,map:tex(1024,296,(c,W,H)=>{
       const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1c1813");g.addColorStop(1,"#0f0d0b");c.fillStyle=g;c.fillRect(0,0,W,H);
       let sd=11+i;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};for(let k=0;k<260;k++){c.fillStyle="rgba(255,236,205,"+(rnd()*.035).toFixed(3)+")";c.fillRect(0,rnd()*H,W,1)}   /* brushed grain */
       c.strokeStyle="rgba(212,168,106,.55)";c.lineWidth=2.5;c.strokeRect(14,14,W-28,H-28);
       c.textBaseline="alphabetic";c.fillStyle=ACC;c.font="500 42px "+FM;const no=String(i+1).padStart(2,"0");spaced(c,no,W/2,96,10);
-      c.fillRect(W/2-136,82,80,2);c.fillRect(W/2+56,82,80,2);
-      c.fillStyle="#efe9df";c.font="600 "+(HE?104:82)+"px "+FD;spaced(c,HE?r.name:r.name.toUpperCase(),W/2,226,HE?0:16)})}));
+      c.fillRect(W/2-136,82,80,2);c.fillRect(W/2+56,82,80,2);ink(c,W,"#efe9df")})}));
     lb.position.set(x,PY,PZ+.056);lb.userData.room=id;S3.add(lb);pick.push(lb);
+    /* hover shine, as on the brand medallion: a slanted band of light sweeps once across the room name (in reading direction). It is a separate
+       additive layer masked to the name's glyphs (plus a soft glow around them); the text itself never moves. sx: the name's extent across
+       the sign (0..1), so the sweep starts right at its first letter instead of crossing empty plaque first */
+    const sx=[0,1];
+    const shine=new THREE.Mesh(new THREE.PlaneGeometry(1.94,.56),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      uniforms:{tMap:{value:tex(1024,296,(c,W)=>{c.shadowColor="rgba(255,255,255,.6)";c.shadowBlur=16;ink(c,W,"#fff");
+        c.font="600 "+(HE?104:82)+"px "+FD;const tw=HE?c.measureText(nmT).width:[...nmT].reduce((a,ch)=>a+c.measureText(ch).width,0)+16*(nmT.length-1);sx[0]=.5-tw/2/W;sx[1]=.5+tw/2/W})},p:{value:-1},o:{value:1}},
+      vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+      fragmentShader:"uniform sampler2D tMap;uniform float p,o;varying vec2 vUv;void main(){float b=1.0-smoothstep(0.0,.075,abs(vUv.x+(vUv.y-.5)*.1-p));gl_FragColor=vec4(1.0,.93,.8,texture2D(tMap,vUv).a*b*o*.9);}"}));
+    shine.position.set(x,PY,PZ+.057);shine.visible=false;S3.add(shine);
     const bar=box(DW,.012,.01,x,DH+.17,LZ+.21,new THREE.MeshBasicMaterial({color:ACC}));bar.scale.x=.001;   /* draws across under the plaque of the chosen door */
     /* light pouring out of the opening: a blade across the floor and a faint slanted sheet in the air (fake volumetrics) */
     const lm=()=>new THREE.MeshBasicMaterial({map:bladeT,color:WARM,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
@@ -758,7 +769,7 @@ const bladeT=tex(64,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addC
     /* visited mark: a small lit brass dot beside the room number */
     const dot=new THREE.Group();dot.position.set(x+.82,PY+.17,LZ+.258);dot.add(new THREE.Mesh(new THREE.CircleGeometry(.03,20),new THREE.MeshBasicMaterial({color:ACC})));
     const dh=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),addM(0xd4a86a,.55));dh.position.z=-.001;dot.add(dh);dot.scale.setScalar(.001);S3.add(dot);
-    ldoors[id]={halo,g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,blade,shaft,dot,dv:0,iv:1,pulse:-9,vest,vm}});
+    ldoors[id]={halo,g,hs,a:0,k:0,pool:spill,seam,bar,bx:x-DW/2,lb,shine,sx,sw:-9,blade,shaft,dot,dv:0,iv:1,pulse:-9,vest,vm}});
 })();
 
 /* crisper text: every canvas texture except the tiled floor patterns samples a sharper mip level (negative LOD bias) */
@@ -767,7 +778,7 @@ S3.traverse(o=>{const m=o.material;(Array.isArray(m)?m:m?[m]:[]).forEach(mm=>{co
   mm.userData.sharp=1;mm.onBeforeCompile=sh=>{sh.fragmentShader=sharpFrag(sh.fragmentShader)};mm.customProgramCacheKey=()=>"sharp"})});
 
 /* ---------- state + controls ---------- */
-const St={room:null,focus:2,hover:-1};let showT,tr=null;
+const St={room:null,focus:2,hover:-1};let showT,tr=null,swH=-1,swF=St.focus;   /* swH/swF: last frame's hover and focus, to start a door sign's shine when either moves to it */
 const rb=$("#rb"),lnav=$("#lnav"),panel=$("#panel");
 $("#jump").innerHTML=ORDER.map((id,i)=>`<button data-r="${id}" style="--c:${rooms[id].c}"><i>0${i+1}</i>${rooms[id].name}</button>`).join("");
 /* the side panel covers the right of the screen on desktop; the camera centres the room in the space left of it (see frame) */
@@ -1148,12 +1159,14 @@ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const t=now/
   lobbyFx(t,dt,t00);
   /* the light pours out as a blade on the floor and a sheet in the air; it flares as you pass through; an idle pulse nudges the chosen door */
   const hi=St.room?-1:St.hover>=0?St.hover:St.focus;
+  const sw=St.room||tr?-1:fineP&&St.hover>=0&&St.hover!==swH?St.hover:St.focus!==swF?St.focus:-1;swH=St.hover;swF=St.focus;if(sw>=0&&!calm)ldoors[ORDER[sw]].sw=t;   /* pointer onto a door (desktop), or the selection moves (keys, swipes) */
   ORDER.forEach((id,i)=>{const d=ldoors[id],pe=t-d.pulse<1.6?Math.sin(Math.PI*(t-d.pulse)/1.6):0,ent=tr&&!tr.at&&tr.id===id,w=ent?1.5:(i===hi?.14:0)+.22*pe;
     d.a+=(w-d.a)*(calm?1:1-Math.exp(-dt*(w>d.a?2.8:2.2)));d.g.rotation.y=d.hs*d.a;   /* positive a swings the free edge into the room, whichever side the hinge is on */
     d.k+=((i===hi?1:0)-d.k)*(calm?1:1-Math.exp(-dt*8));const iv=d.iv;
     d.pool.material.opacity=(.2+.35*d.k+.25*pe)*iv;d.halo.material.opacity=(.1+.2*d.k+.1*pe)*iv;d.seam.opacity=(.42+.58*Math.max(d.k,pe))*iv;d.bar.scale.x=Math.max(.001,d.k);d.bar.position.x=d.bx+DW*d.k/2;d.bar.visible=d.k>.01;
     const fl=ent?Math.min(1,(t-tr.t0)/tr.ap):0,sh=Math.min(1,.5*d.k+d.a/1.1+.5*pe);
-    d.blade.material.opacity=(.5*sh+.5*fl)*iv;d.shaft.material.opacity=(.11*sh+.2*fl)*iv;d.blade.visible=d.shaft.visible=!St.room&&d.blade.material.opacity>.004});
+    d.blade.material.opacity=(.5*sh+.5*fl)*iv;d.shaft.material.opacity=(.11*sh+.2*fl)*iv;d.blade.visible=d.shaft.visible=!St.room&&d.blade.material.opacity>.004;
+    const u=(t-d.sw)/.7,su=d.shine.material.uniforms;d.shine.visible=u<1&&!calm;if(d.shine.visible){const e=1-(1-u)*(1-u),a=d.sx[0]-.12,b=d.sx[1]+.12;su.p.value=HE?b-(b-a)*e:a+(b-a)*e;su.o.value=iv}});   /* 0.7 s, easing out: the band is on the first letter at once, then slows across the name */
   if(svP>=0)return;   /* the slide viewer covers the scene: skip the render */
   if(refl)refl.visible=!St.room;   /* the mirror pass is only needed in the lobby */
   fx(t);anim.forEach(f=>f(t));portal();R.render(S3,cam)}
